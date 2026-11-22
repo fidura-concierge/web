@@ -12,12 +12,11 @@ The browser never decides a price.
 ```
 backend/
   cmd/server/            wiring: config → db → catalog → HTTP
-  catalog.yaml           demo rates, minimums, hour options, Home Watch plans,
-                         care package placeholders, service ZIPs, add-on switch
   internal/
-    config/              environment settings (port, database, demo mode, time zone)
+    config/              environment settings (port, database, demo mode)
     httpapi/             generated code + handlers; logging, recovery, request IDs
-    catalog/             loads and validates catalog.yaml at startup
+    catalog/             catalog.yaml (embedded; CATALOG_PATH overrides): demo rates,
+                         minimums, hour options, plans, care packages, service ZIPs
     services/            Go types for each service's answers + rules
     pricing/             price calculation, one file per service, pure functions
     availability/        demo time slots (Pacific time, arrival windows, capacity)

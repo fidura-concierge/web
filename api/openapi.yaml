@@ -1,10 +1,101 @@
 # The API contract between frontend and backend. Single source of truth:
 # Go server code and TypeScript types are generated from this file (`make gen`).
-# No endpoints yet — they are added during implementation.
 openapi: 3.0.3
 info:
   title: Fidura Booking API
-  version: 0.0.0
+  version: 0.1.0
 servers:
   - url: /api
-paths: {}
+
+paths:
+  /catalog:
+    get:
+      operationId: getCatalog
+      summary: Services and their public configuration.
+      responses:
+        "200":
+          description: The catalog.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Catalog"
+        default:
+          $ref: "#/components/responses/Problem"
+
+components:
+  responses:
+    Problem:
+      description: Error (RFC 9457 problem details).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+
+  schemas:
+    ServiceSlug:
+      type: string
+      enum:
+        - cleaning
+        - home-organization
+        - household-management
+        - home-care
+        - home-watch
+        - concierge
+
+    Catalog:
+      type: object
+      required: [demo, timezone, services]
+      properties:
+        demo:
+          type: boolean
+          description: True while prices and availability are demo data.
+        timezone:
+          type: string
+          description: IANA time zone that appointments are scheduled in.
+          example: America/Los_Angeles
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceInfo"
+
+    ServiceInfo:
+      type: object
+      required: [slug, bookable]
+      properties:
+        slug:
+          $ref: "#/components/schemas/ServiceSlug"
+        bookable:
+          type: boolean
+          description: Whether the service can be booked online right now.
+
+    Problem:
+      type: object
+      required: [title, status, code]
+      properties:
+        type:
+          type: string
+          default: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+          description: Stable machine-readable error code.
+          example: validation_failed
+        fieldErrors:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldError"
+
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          description: Dotted path of the offending field, e.g. `answers.hours`.
+        message:
+          type: string

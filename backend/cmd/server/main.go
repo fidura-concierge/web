@@ -1,7 +1,4 @@
 // Command server runs the Fidura backend HTTP server.
-//
-// This is the setup skeleton: it only serves a liveness probe for the
-// container healthcheck. API endpoints come from api/openapi.yaml later.
 package main
 
 import (
@@ -14,35 +11,47 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata" // the distroless image has no zoneinfo
+
+	"fidura/backend/internal/catalog"
+	"fidura/backend/internal/config"
+	"fidura/backend/internal/httpapi"
 )
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 
-	port := envOr("PORT", "8080")
+	cfg, err := config.FromEnv()
+	if err != nil {
+		slog.Error("config", "err", err)
+		os.Exit(1)
+	}
 
 	// `server healthcheck` lets the distroless production image check itself,
 	// since it has no shell, curl or wget.
 	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
-		os.Exit(healthcheck(port))
+		os.Exit(healthcheck(cfg.Port))
 	}
 
-	if err := run(port); err != nil {
+	if err := run(cfg); err != nil {
 		slog.Error("server stopped", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run(port string) error {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-	})
+func run(cfg config.Config) error {
+	cat, err := catalog.Load(cfg.CatalogPath)
+	if err != nil {
+		return err
+	}
 
 	srv := &http.Server{
-		Addr:              ":" + port,
-		Handler:           mux,
+		Addr:              ":" + cfg.Port,
+		Handler:           httpapi.NewServer(cat, cfg.Demo()).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       120 * time.Second,
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -50,7 +59,7 @@ func run(port string) error {
 
 	errCh := make(chan error, 1)
 	go func() {
-		slog.Info("listening", "addr", srv.Addr)
+		slog.Info("listening", "addr", srv.Addr, "mode", cfg.Mode)
 		errCh <- srv.ListenAndServe()
 	}()
 
@@ -82,11 +91,4 @@ func healthcheck(port string) int {
 		return 1
 	}
 	return 0
-}
-
-func envOr(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
 }

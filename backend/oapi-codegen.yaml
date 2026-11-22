@@ -1,8 +1,12 @@
 # Go code generated from ../api/openapi.yaml (run `make gen`).
-# Nothing is generated yet: the spec has no endpoints during setup.
 package: httpapi
-output: internal/httpapi/api.gen.go
+# Relative to internal/httpapi, where `go generate` runs (see gen.go).
+output: api.gen.go
 generate:
   models: true
   std-http-server: true
   strict-server: true
+compatibility:
+  # ServiceSlugCleaning instead of Cleaning: avoids collisions between enums
+  # that share values (e.g. "one-time").
+  always-prefix-enum-values: true

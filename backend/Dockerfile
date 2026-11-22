@@ -18,7 +18,8 @@ RUN addgroup -g ${GID} app \
  && adduser -D -u ${UID} -G app app \
  && mkdir -p /home/app/go/pkg/mod /home/app/.cache/go-build \
  && chown -R app:app /home/app
-ENV GOMODCACHE=/home/app/go/pkg/mod \
+ENV GOPATH=/home/app/go \
+    GOMODCACHE=/home/app/go/pkg/mod \
     GOCACHE=/home/app/.cache/go-build
 USER app
 EXPOSE 8080

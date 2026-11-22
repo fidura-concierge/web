@@ -1,0 +1,25 @@
+# Fidura service catalog — DEMO VALUES for the PoC.
+#
+# Prices, minimums and plan details here are placeholders tuned to match the
+# design mockups. They are not approved business rates; replace them before
+# any real use. Unknown keys are rejected at startup.
+
+timezone: America/Los_Angeles
+
+serviceArea:
+  # Demo: San Diego County ZIP codes.
+  zipPrefixes: ["919", "920", "921"]
+
+services:
+  cleaning:
+    bookable: true
+  home-organization:
+    bookable: true
+  household-management:
+    bookable: true
+  home-care:
+    bookable: true
+  home-watch:
+    bookable: true
+  concierge:
+    bookable: true
