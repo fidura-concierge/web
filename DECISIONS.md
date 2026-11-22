@@ -17,3 +17,7 @@ package content…) are tracked in the master guide's decision register
 | 2026-11-21 | `make` as the task runner. | Already installed; `just` is not. |
 | 2026-11-21 | Version control: jj colocated with git. | Owner's choice. |
 | 2026-11-21 | PoC: both compose stacks default to test Postgres passwords (`fidura` dev, `fidura-poc` prod). | Proof of concept; no secrets management yet. Must be replaced before any real deployment. |
+| 2026-11-21 | Design tokens: brand colors as given, plus derived shades only where contrast requires them — `champagne-strong` #86602A for small champagne text (#A87735 is 3.9:1 on white), `muted` #5F635C for secondary text, `control` #8E897D for input borders (3:1). Tailwind's default palette is removed. Errors use champagne-strong + icon (guide: no new colors). | WCAG AA without leaving the palette. |
+| 2026-11-21 | Type scale follows the handoff table (H1 30, H2 24, H3 20, body/labels/inputs 16, help 14). Card titles use the H3 size so section titles fit on one line as in the mockups. Tile and pill labels use 14px, matching the mockups' density. | Handoff numbers + mockup fit. |
+| 2026-11-21 | Screenshots and e2e run in the official Playwright image (`make shot`); the `e2e/` package uses npm there because Playwright's runner is Node-only. Vitest runs under bun with the `threads` pool. | Tooling constraints. |
+
