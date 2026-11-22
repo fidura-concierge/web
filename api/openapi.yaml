@@ -1,0 +1,10 @@
+# The API contract between frontend and backend. Single source of truth:
+# Go server code and TypeScript types are generated from this file (`make gen`).
+# No endpoints yet — they are added during implementation.
+openapi: 3.0.3
+info:
+  title: Fidura Booking API
+  version: 0.0.0
+servers:
+  - url: /api
+paths: {}
