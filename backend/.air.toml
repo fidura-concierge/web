@@ -5,7 +5,7 @@ tmp_dir = "tmp"
 [build]
   cmd = "go build -o ./tmp/server ./cmd/server"
   entrypoint = ["./tmp/server"]
-  include_ext = ["go", "yaml"] # yaml: the embedded catalog
+  include_ext = ["go", "yaml", "sql"] # yaml, sql: embedded catalog and migrations
   exclude_dir = ["tmp"]
   exclude_regex = ["_test\\.go$"]
   delay = 200

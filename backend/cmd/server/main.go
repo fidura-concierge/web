@@ -16,6 +16,7 @@ import (
 	"fidura/backend/internal/catalog"
 	"fidura/backend/internal/config"
 	"fidura/backend/internal/httpapi"
+	"fidura/backend/internal/store"
 )
 
 func main() {
@@ -45,6 +46,15 @@ func run(cfg config.Config) error {
 		return err
 	}
 
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	db, err := store.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           httpapi.NewServer(cat, cfg.Demo()).Handler(),
@@ -53,9 +63,6 @@ func run(cfg config.Config) error {
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	errCh := make(chan error, 1)
 	go func() {
