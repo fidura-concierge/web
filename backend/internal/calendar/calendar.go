@@ -48,10 +48,10 @@ func ICS(e Event) []byte {
 
 func stamp(t time.Time) string { return t.UTC().Format("20060102T150405Z") }
 
-// escape applies RFC 5545 TEXT escaping.
-func escape(s string) string {
-	return strings.NewReplacer(`\`, `\\`, ";", `\;`, ",", `\,`, "\r\n", `\n`, "\n", `\n`).Replace(s)
-}
+// escaper applies RFC 5545 TEXT escaping.
+var escaper = strings.NewReplacer(`\`, `\\`, ";", `\;`, ",", `\,`, "\r\n", `\n`, "\n", `\n`)
+
+func escape(s string) string { return escaper.Replace(s) }
 
 // fold wraps content lines at 75 octets without splitting UTF-8 sequences.
 func fold(s string) string {

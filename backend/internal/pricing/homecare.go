@@ -17,16 +17,12 @@ func HomeCare(h services.HomeCare, cfg catalog.HomeCareConfig) Quote {
 			AssessmentRequired: true,
 		}
 	}
-	period := PerVisit
-	if h.Schedule == services.CareOneTime {
-		period = OneTime
-	}
 	q := Quote{
 		CheckoutKind:    Preliminary,
 		AmountCents:     int64(cfg.HourlyRate*h.HoursPerVisit) * 100,
-		Period:          period,
+		Period:          periodFor(h.Schedule == services.CareOneTime),
 		Timing:          AfterService,
 		DurationMinutes: h.HoursPerVisit * 60,
 	}
-	return withRange(q, cfg.EstimateRange.Low, cfg.EstimateRange.High)
+	return withRange(q, cfg.EstimateRange)
 }

@@ -34,5 +34,5 @@ func HomeWatch(h services.HomeWatch, cfg catalog.HomeWatchConfig) Quote {
 		Timing:          AfterService,
 		DurationMinutes: cfg.VisitMinutes,
 	}
-	return withRange(q, cfg.EstimateRange.Low, cfg.EstimateRange.High)
+	return withRange(q, cfg.EstimateRange)
 }

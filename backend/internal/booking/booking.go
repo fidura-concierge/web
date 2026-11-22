@@ -8,11 +8,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"regexp"
-	"strconv"
 	"strings"
-	"unicode/utf8"
 
-	"fidura/backend/internal/catalog"
 	"fidura/backend/internal/services"
 )
 
@@ -23,11 +20,10 @@ const (
 )
 
 // StatusFor decides whether a booking is confirmed straight away or recorded
-// as a request that Fidura must review first. review is set by the service's
-// own rules (e.g. a Concierge special request).
-func StatusFor(slug catalog.Slug, review bool) string {
-	if review || slug == catalog.HomeCare {
-		// Home Care always needs an assessment and caregiver match first.
+// as a request that Fidura must review first. review comes from the service's
+// own rules (e.g. a Concierge special request; Home Care always).
+func StatusFor(review bool) string {
+	if review {
 		return RequestReceived
 	}
 	return Confirmed
@@ -76,49 +72,38 @@ func NormalizePhone(s string) (string, bool) {
 	return "+1" + d, true
 }
 
-// Validate trims and normalizes d in place and returns field errors using
+// Validate trims and normalizes d in place and reports field errors using
 // API paths (contact.email, address.street, consent.terms, ...).
-func (d *Details) Validate() []services.FieldError {
-	var errs []services.FieldError
-	add := func(field, msg string) { errs = append(errs, services.FieldError{Field: field, Message: msg}) }
-	text := func(field string, s *string, required bool, maxLen int, label string) {
-		*s = strings.TrimSpace(*s)
-		switch {
-		case required && *s == "":
-			add(field, "Enter your "+label+".")
-		case utf8.RuneCountInString(*s) > maxLen:
-			add(field, "Keep this under "+strconv.Itoa(maxLen)+" characters.")
-		}
-	}
-
-	text("contact.fullName", &d.Contact.FullName, true, 100, "full name")
-	text("contact.email", &d.Contact.Email, true, 254, "email address")
+func (d *Details) Validate() error {
+	var v services.Validator
+	v.Text("contact.fullName", &d.Contact.FullName, 100, "Enter your full name.")
+	v.Text("contact.email", &d.Contact.Email, 254, "Enter your email address.")
 	if d.Contact.Email != "" && !emailRE.MatchString(d.Contact.Email) {
-		add("contact.email", "Enter a valid email address.")
+		v.Add("contact.email", "Enter a valid email address.")
 	}
 	if phone, ok := NormalizePhone(d.Contact.Phone); ok {
 		d.Contact.Phone = phone
 	} else {
-		add("contact.phone", "Enter a 10-digit US phone number.")
+		v.Add("contact.phone", "Enter a 10-digit US phone number.")
 	}
 
-	text("address.street", &d.Address.Street, true, 200, "street address")
-	text("address.unit", &d.Address.Unit, false, 50, "apartment or unit")
-	text("address.city", &d.Address.City, true, 100, "city")
+	v.Text("address.street", &d.Address.Street, 200, "Enter your street address.")
+	v.Text("address.unit", &d.Address.Unit, 50, "")
+	v.Text("address.city", &d.Address.City, 100, "Enter your city.")
 	d.Address.State = strings.ToUpper(strings.TrimSpace(d.Address.State))
 	if d.Address.State != d.ServiceState {
-		add("address.state", "We only serve addresses in "+d.ServiceState+".")
+		v.Add("address.state", "We only serve addresses in "+d.ServiceState+".")
 	}
 
-	text("notes", &d.Notes, false, 1000, "notes")
+	v.Text("notes", &d.Notes, services.MaxNotes, "")
 
 	if !d.Terms {
-		add("consent.terms", "Please agree to the Service Terms and Cancellation Policy.")
+		v.Add("consent.terms", "Please agree to the Service Terms and Cancellation Policy.")
 	}
 	if !d.PaymentAuth {
-		add("consent.paymentAuthorization", "Please authorize Fidura to save your payment method.")
+		v.Add("consent.paymentAuthorization", "Please authorize Fidura to save your payment method.")
 	}
-	return errs
+	return v.Err()
 }
 
 // RequestHash fingerprints a request body so an idempotency key reused for a

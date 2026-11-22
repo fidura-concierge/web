@@ -15,8 +15,8 @@ type ctxKey int
 
 const requestIDKey ctxKey = iota
 
-// RequestID returns the request ID stored by the middleware, or "".
-func RequestID(ctx context.Context) string {
+// requestID returns the request ID stored by the middleware, or "".
+func requestID(ctx context.Context) string {
 	id, _ := ctx.Value(requestIDKey).(string)
 	return id
 }
@@ -47,7 +47,7 @@ func withRecover(next http.Handler) http.Handler {
 					panic(v)
 				}
 				slog.ErrorContext(r.Context(), "panic", "value", v,
-					"request_id", RequestID(r.Context()), "stack", string(debug.Stack()))
+					"request_id", requestID(r.Context()), "stack", string(debug.Stack()))
 				writeProblem(w, errInternal)
 			}
 		}()
@@ -80,7 +80,7 @@ func withLogging(next http.Handler) http.Handler {
 			"path", r.URL.Path,
 			"status", rec.status,
 			"duration_ms", time.Since(start).Milliseconds(),
-			"request_id", RequestID(r.Context()),
+			"request_id", requestID(r.Context()),
 		)
 	})
 }

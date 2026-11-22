@@ -23,11 +23,7 @@ import (
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 
-	cfg, err := config.FromEnv()
-	if err != nil {
-		slog.Error("config", "err", err)
-		os.Exit(1)
-	}
+	cfg := config.FromEnv()
 
 	// `server healthcheck` lets the distroless production image check itself,
 	// since it has no shell, curl or wget.
@@ -58,7 +54,7 @@ func run(cfg config.Config) error {
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewServer(cat, cfg.Demo(), availability.NewPlanner(cat, db), db).Handler(),
+		Handler:           httpapi.NewServer(cat, availability.NewPlanner(cat, db), db).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -67,7 +63,7 @@ func run(cfg config.Config) error {
 
 	errCh := make(chan error, 1)
 	go func() {
-		slog.Info("listening", "addr", srv.Addr, "mode", cfg.Mode)
+		slog.Info("listening", "addr", srv.Addr)
 		errCh <- srv.ListenAndServe()
 	}()
 

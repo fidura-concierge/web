@@ -34,18 +34,12 @@ func Cleaning(c services.Cleaning, cfg catalog.CleaningConfig) Quote {
 	}
 	price += extras
 
-	period := PerVisit
-	if c.Frequency == services.FrequencyOneTime {
-		period = OneTime
-	}
-
 	q := Quote{
 		CheckoutKind:    Final,
 		AmountCents:     roundTo5(price * 100),
-		Period:          period,
+		Period:          periodFor(c.Frequency == services.FrequencyOneTime),
 		Timing:          AfterService,
-		DueTodayCents:   0,
 		DurationMinutes: roundMinutes((labor+extras)/float64(p.HourlyEquivalent)*60, 120, 480),
 	}
-	return withRange(q, cfg.EstimateRange.Low, cfg.EstimateRange.High)
+	return withRange(q, cfg.EstimateRange)
 }

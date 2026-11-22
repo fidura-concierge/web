@@ -3,8 +3,10 @@ package httpapi
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -30,9 +32,7 @@ func cleaningAnswers(overrides map[string]any) map[string]any {
 		"halfBathrooms": 0, "homeLevels": 2, "pets": "none", "zip": "92067",
 		"rotatingDeepCleaning": false, "addOns": []string{},
 	}
-	for k, v := range overrides {
-		a[k] = v
-	}
+	maps.Copy(a, overrides)
 	return a
 }
 
@@ -46,15 +46,7 @@ func decodeProblem(t *testing.T, rec *httptest.ResponseRecorder) Problem {
 }
 
 func hasField(p Problem, field string) bool {
-	if p.FieldErrors == nil {
-		return false
-	}
-	for _, f := range *p.FieldErrors {
-		if f.Field == field {
-			return true
-		}
-	}
-	return false
+	return p.FieldErrors != nil && slices.ContainsFunc(*p.FieldErrors, func(f FieldError) bool { return f.Field == field })
 }
 
 func TestQuoteRangeWithoutSlot(t *testing.T) {

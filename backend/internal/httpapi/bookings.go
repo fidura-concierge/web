@@ -48,8 +48,8 @@ func (s *Server) CreateBooking(ctx context.Context, req CreateBookingRequestObje
 		PaymentAuth:  body.Consent.PaymentAuthorization,
 		ServiceState: s.catalog.ServiceArea.State,
 	}
-	if fieldErrs := details.Validate(); len(fieldErrs) > 0 {
-		return nil, validationProblem("", &services.ValidationError{Fields: fieldErrs})
+	if err := details.Validate(); err != nil {
+		return nil, validationProblem("", err)
 	}
 
 	p, err := s.priceAnswers(body.Answers)
@@ -86,7 +86,7 @@ func (s *Server) CreateBooking(ctx context.Context, req CreateBookingRequestObje
 	}
 	nb := store.NewBooking{
 		Service:          string(p.slug),
-		Status:           booking.StatusFor(p.slug, p.review),
+		Status:           booking.StatusFor(p.review),
 		Answers:          answers,
 		Quote:            mustJSON(quote),
 		AppointmentStart: slot.Start,
@@ -227,8 +227,8 @@ func checkCareRecipient(slug catalog.Slug, in *CareRecipient) (json.RawMessage, 
 		in = &CareRecipient{}
 	}
 	cr := services.CareRecipient{FirstName: in.FirstName, LastName: in.LastName, Relationship: string(in.Relationship)}
-	if errs := cr.Validate(); len(errs) > 0 {
-		return nil, validationProblem("careRecipient.", &services.ValidationError{Fields: errs})
+	if err := cr.Validate(); err != nil {
+		return nil, validationProblem("careRecipient.", err)
 	}
 	return mustJSON(cr), nil
 }
@@ -239,13 +239,6 @@ func mustJSON(v any) json.RawMessage {
 		panic(err) // only plain structs are marshaled here
 	}
 	return b
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 func formatAddress(a booking.Address) string {

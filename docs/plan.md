@@ -16,7 +16,7 @@ The browser never decides a price.
 backend/
   cmd/server/            wiring: config → db → catalog → HTTP
   internal/
-    config/              environment settings (port, database, demo mode)
+    config/              environment settings (port, database, catalog path)
     httpapi/             generated code + handlers; logging, recovery, request IDs
     catalog/             catalog.yaml (embedded; CATALOG_PATH overrides): demo rates,
                          minimums, hour options, plans, care packages, service ZIPs

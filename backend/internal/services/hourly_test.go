@@ -1,8 +1,12 @@
 package services
 
-import "testing"
+import (
+	"testing"
 
-func threeToEight(n int) bool { return n >= 3 && n <= 8 }
+	"fidura/backend/internal/catalog"
+)
+
+var threeToEight = catalog.HourlyConfig{HourOptions: []int{3, 4, 5, 6, 7, 8}}
 
 func TestOrganizationValidate(t *testing.T) {
 	ok := Organization{Areas: []string{"closets-wardrobes", "kitchen-pantry"}, Spaces: 3, Hours: 3, ZIP: "92037"}
@@ -48,7 +52,7 @@ func TestHouseholdValidate(t *testing.T) {
 }
 
 func TestConcierge(t *testing.T) {
-	oneToSix := func(n int) bool { return n >= 1 && n <= 6 }
+	oneToSix := catalog.HourlyConfig{HourOptions: []int{1, 2, 3, 4, 5, 6}}
 	c := Concierge{Tasks: []string{"errands-personal", "vendor-scheduling"}, Frequency: FrequencyOneTime, Hours: 2, ZIP: "92037", TimeOfDay: "morning"}
 	if err := c.Validate(oneToSix); err != nil {
 		t.Fatalf("valid answers rejected: %v", err)

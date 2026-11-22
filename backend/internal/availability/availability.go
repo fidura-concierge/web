@@ -119,7 +119,6 @@ func (p *Planner) Find(ctx context.Context, service catalog.Slug, start time.Tim
 	if counts[slot.Start.UTC()] >= p.capacity(service) {
 		return Slot{}, ErrFull
 	}
-	slot.Available = true
 	return *slot, nil
 }
 

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -21,9 +22,7 @@ func bookingBody(overrides map[string]any) map[string]any {
 		"contact":             map[string]any{"fullName": "Jane Smith", "email": "jane@example.com", "phone": "(858) 555-0100"},
 		"consent":             map[string]any{"terms": true, "paymentAuthorization": true},
 	}
-	for k, v := range overrides {
-		b[k] = v
-	}
+	maps.Copy(b, overrides)
 	return b
 }
 

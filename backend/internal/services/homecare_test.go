@@ -1,11 +1,15 @@
 package services
 
-import "testing"
+import (
+	"testing"
 
-var careRules = HomeCareRules{
-	AllowsHours: func(n int) bool { return n >= 2 && n <= 8 },
-	AllowsDays:  func(n int) bool { return n >= 1 && n <= 7 },
-	HasPackage:  func(id string) bool { return id == "package-a" },
+	"fidura/backend/internal/catalog"
+)
+
+var careRules = catalog.HomeCareConfig{
+	HourOptions:        []int{2, 3, 4, 5, 6, 7, 8},
+	DaysPerWeekOptions: []int{1, 2, 3, 4, 5, 6, 7},
+	Packages:           []catalog.CarePackage{{ID: "package-a"}},
 }
 
 func TestHomeCareValidate(t *testing.T) {
@@ -44,15 +48,11 @@ func TestHomeCareValidate(t *testing.T) {
 
 func TestCareRecipientValidate(t *testing.T) {
 	ok := CareRecipient{FirstName: " Mary ", LastName: "Smith", Relationship: "parent"}
-	if errs := ok.Validate(); len(errs) > 0 || ok.FirstName != "Mary" {
-		t.Fatalf("valid recipient: %v %+v", errs, ok)
+	if err := ok.Validate(); err != nil || ok.FirstName != "Mary" {
+		t.Fatalf("valid recipient: %v %+v", err, ok)
 	}
 	bad := CareRecipient{Relationship: "boss"}
-	got := map[string]bool{}
-	for _, e := range bad.Validate() {
-		got[e.Field] = true
-	}
-	if !got["firstName"] || !got["lastName"] || !got["relationship"] {
+	if got := fields(bad.Validate()); !got["firstName"] || !got["lastName"] || !got["relationship"] {
 		t.Errorf("errors = %v", got)
 	}
 }

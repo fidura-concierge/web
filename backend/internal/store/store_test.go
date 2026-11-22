@@ -62,7 +62,7 @@ var slot = time.Date(2026, 11, 12, 17, 0, 0, 0, time.UTC) // 9:00 AM Pacific
 func sample(key string) NewBooking {
 	return NewBooking{
 		Service:          "cleaning",
-		Status:           StatusConfirmed,
+		Status:           "confirmed",
 		Answers:          json.RawMessage(`{"cleaningType":"standard"}`),
 		Quote:            json.RawMessage(`{"amountCents":23500}`),
 		AppointmentStart: slot,
@@ -94,7 +94,7 @@ func TestCreateAndGet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Reference != b.Reference || got.Status != StatusConfirmed || !got.AppointmentStart.Equal(slot) {
+	if got.Reference != b.Reference || got.Status != "confirmed" || !got.AppointmentStart.Equal(slot) {
 		t.Errorf("got %+v", got)
 	}
 	var answers map[string]string

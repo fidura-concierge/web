@@ -1,9 +1,13 @@
 package services
 
-import "testing"
+import (
+	"testing"
+
+	"fidura/backend/internal/catalog"
+)
 
 func TestHomeWatchValidate(t *testing.T) {
-	plans := func(id string) bool { return id == "essential" || id == "estate" }
+	plans := catalog.HomeWatchConfig{Plans: []catalog.HomeWatchPlan{{ID: "essential"}, {ID: "estate", RequiresReview: true}}}
 	oneTime := HomeWatch{VisitType: "routine", Plan: HomeWatchOneTime, PropertyType: "single-family", SquareFootage: "2500-3000", ZIP: "92037", AdditionalRequests: []string{"mail-packages"}}
 	if err := oneTime.Validate(plans); err != nil {
 		t.Fatalf("valid one-time rejected: %v", err)
@@ -35,7 +39,9 @@ func TestHomeWatchValidate(t *testing.T) {
 
 	special := oneTime
 	special.AdditionalRequests = []string{HomeWatchSpecialRequest}
-	if !special.HasSpecialRequest() || oneTime.HasSpecialRequest() {
-		t.Error("HasSpecialRequest wrong")
+	estate := ongoing
+	estate.OngoingPlan = "estate"
+	if !special.NeedsReview(plans) || !estate.NeedsReview(plans) || oneTime.NeedsReview(plans) || ongoing.NeedsReview(plans) {
+		t.Error("NeedsReview wrong")
 	}
 }

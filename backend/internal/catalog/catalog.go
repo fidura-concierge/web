@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -137,9 +138,12 @@ func (s *Services) Get(slug Slug) (Service, bool) {
 // Location is the time zone appointments are scheduled in.
 func (c *Catalog) Location() *time.Location { return c.location }
 
+// ValidZIP reports whether zip is a 5-digit ZIP code.
+func ValidZIP(zip string) bool { return zipRE.MatchString(zip) }
+
 // ServesZIP reports whether a 5-digit ZIP code is inside the service area.
 func (c *Catalog) ServesZIP(zip string) bool {
-	if !zipRE.MatchString(zip) {
+	if !ValidZIP(zip) {
 		return false
 	}
 	for _, p := range c.ServiceArea.ZIPPrefixes {
@@ -280,7 +284,9 @@ func parseHHMM(s string) (int, bool) {
 	if m == nil {
 		return 0, false
 	}
-	return (int(m[1][0]-'0')*10+int(m[1][1]-'0'))*60 + int(m[2][0]-'0')*10 + int(m[2][1]-'0'), true
+	h, _ := strconv.Atoi(m[1])
+	m2, _ := strconv.Atoi(m[2])
+	return h*60 + m2, true
 }
 
 // requireKeys reports keys missing from m.

@@ -3,7 +3,11 @@ package services
 import (
 	"errors"
 	"testing"
+
+	"fidura/backend/internal/catalog"
 )
+
+var addOnsOn = catalog.CleaningConfig{AddOnsEnabled: true}
 
 func validCleaning() Cleaning {
 	return Cleaning{
@@ -43,7 +47,7 @@ func TestRotatingDeepEligible(t *testing.T) {
 }
 
 func TestCleaningValidate(t *testing.T) {
-	if err := validCleaning().Validate(true); err != nil {
+	if err := validCleaning().Validate(addOnsOn); err != nil {
 		t.Fatalf("valid answers rejected: %v", err)
 	}
 
@@ -67,7 +71,7 @@ func TestCleaningValidate(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			c := validCleaning()
 			tc.mutate(&c)
-			if got := fields(c.Validate(tc.addOnsEnabled)); !got[tc.wantField] {
+			if got := fields(c.Validate(catalog.CleaningConfig{AddOnsEnabled: tc.addOnsEnabled})); !got[tc.wantField] {
 				t.Errorf("fields = %v, want %q", got, tc.wantField)
 			}
 		})
@@ -76,7 +80,7 @@ func TestCleaningValidate(t *testing.T) {
 	ok := validCleaning()
 	ok.RotatingDeep = true
 	ok.AddOns = []string{AddOnInsideOven, AddOnInteriorWindows}
-	if err := ok.Validate(true); err != nil {
+	if err := ok.Validate(addOnsOn); err != nil {
 		t.Errorf("rotating deep + add-ons on standard biweekly rejected: %v", err)
 	}
 }

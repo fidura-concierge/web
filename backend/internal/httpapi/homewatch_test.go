@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"testing"
 )
@@ -12,9 +13,7 @@ func homeWatchAnswers(over map[string]any) map[string]any {
 		"propertyType": "single-family", "squareFootage": "2500-3000", "zip": "92037",
 		"additionalRequests": []string{},
 	}
-	for k, v := range over {
-		a[k] = v
-	}
+	maps.Copy(a, over)
 	return a
 }
 

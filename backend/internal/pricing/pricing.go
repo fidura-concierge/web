@@ -2,7 +2,11 @@
 // numbers. Functions are pure; all money is integer US cents.
 package pricing
 
-import "math"
+import (
+	"math"
+
+	"fidura/backend/internal/catalog"
+)
 
 // Kind says how firm a price is (values match the API's QuoteKind).
 type Kind string
@@ -58,10 +62,18 @@ func roundTo5(cents float64) int64 {
 }
 
 // withRange fills LowCents/HighCents from AmountCents.
-func withRange(q Quote, low, high float64) Quote {
-	q.LowCents = roundTo5(float64(q.AmountCents) * low)
-	q.HighCents = roundTo5(float64(q.AmountCents) * high)
+func withRange(q Quote, r catalog.Range) Quote {
+	q.LowCents = roundTo5(float64(q.AmountCents) * r.Low)
+	q.HighCents = roundTo5(float64(q.AmountCents) * r.High)
 	return q
+}
+
+// periodFor is OneTime for a one-time visit, otherwise PerVisit.
+func periodFor(oneTime bool) Period {
+	if oneTime {
+		return OneTime
+	}
+	return PerVisit
 }
 
 // roundMinutes rounds to the nearest 30 minutes within [lo, hi].

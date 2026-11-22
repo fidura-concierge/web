@@ -11,7 +11,7 @@ import (
 // Server implements the generated StrictServerInterface.
 type Server struct {
 	catalog  *catalog.Catalog
-	demo     bool
+	public   Catalog // GET /catalog; the catalog doesn't change while running
 	planner  *availability.Planner
 	bookings BookingStore
 }
@@ -19,8 +19,8 @@ type Server struct {
 var _ StrictServerInterface = (*Server)(nil)
 
 // NewServer builds the API server.
-func NewServer(cat *catalog.Catalog, demo bool, planner *availability.Planner, bookings BookingStore) *Server {
-	return &Server{catalog: cat, demo: demo, planner: planner, bookings: bookings}
+func NewServer(cat *catalog.Catalog, planner *availability.Planner, bookings BookingStore) *Server {
+	return &Server{catalog: cat, public: publicCatalog(cat), planner: planner, bookings: bookings}
 }
 
 // Handler returns the full HTTP handler: /healthz, the API under /api, and the
@@ -52,31 +52,35 @@ func (s *Server) Handler() http.Handler {
 
 // GetCatalog returns the public view of the catalog.
 func (s *Server) GetCatalog(_ context.Context, _ GetCatalogRequestObject) (GetCatalogResponseObject, error) {
+	return GetCatalog200JSONResponse(s.public), nil
+}
+
+func publicCatalog(c *catalog.Catalog) Catalog {
 	services := make([]ServiceInfo, 0, len(catalog.Slugs))
 	for _, slug := range catalog.Slugs {
-		cfg, _ := s.catalog.Services.Get(slug)
+		cfg, _ := c.Services.Get(slug)
 		services = append(services, ServiceInfo{Slug: ServiceSlug(slug), Bookable: cfg.Bookable})
 	}
-	cleaning := s.catalog.Services.Cleaning
-	resp := GetCatalog200JSONResponse{
-		Demo:         s.demo,
-		Timezone:     s.catalog.Timezone,
-		ServiceState: s.catalog.ServiceArea.State,
+	cleaning := c.Services.Cleaning
+	out := Catalog{
+		Demo:         true, // PoC: prices and availability are demo data
+		Timezone:     c.Timezone,
+		ServiceState: c.ServiceArea.State,
 		Services:     services,
 		Cleaning: CleaningCatalog{
 			AddOnsEnabled:             cleaning.AddOnsEnabled,
 			RotatingDeepPerVisitCents: int64(cleaning.Pricing.RotatingDeepPerVisit) * 100,
 		},
-		HomeOrganization:    hourlyCatalog(s.catalog.Services.HomeOrganization),
-		HouseholdManagement: hourlyCatalog(s.catalog.Services.HouseholdManagement),
-		Concierge:           hourlyCatalog(s.catalog.Services.Concierge),
-		HomeWatch:           homeWatchCatalog(s.catalog.Services.HomeWatch),
-		HomeCare:            homeCareCatalog(s.catalog.Services.HomeCare),
+		HomeOrganization:    hourlyCatalog(c.Services.HomeOrganization),
+		HouseholdManagement: hourlyCatalog(c.Services.HouseholdManagement),
+		Concierge:           hourlyCatalog(c.Services.Concierge),
+		HomeWatch:           homeWatchCatalog(c.Services.HomeWatch),
+		HomeCare:            homeCareCatalog(c.Services.HomeCare),
 	}
-	if phone := s.catalog.Contact.Phone; phone != "" {
-		resp.ContactPhone = &phone
+	if phone := c.Contact.Phone; phone != "" {
+		out.ContactPhone = &phone
 	}
-	return resp, nil
+	return out
 }
 
 func hourlyCatalog(h catalog.HourlyConfig) HourlyCatalog {

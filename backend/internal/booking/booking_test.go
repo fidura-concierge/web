@@ -1,9 +1,11 @@
 package booking
 
 import (
+	"errors"
+	"slices"
 	"testing"
 
-	"fidura/backend/internal/catalog"
+	"fidura/backend/internal/services"
 )
 
 func TestNormalizePhone(t *testing.T) {
@@ -35,8 +37,8 @@ func validDetails() Details {
 
 func TestDetailsValidate(t *testing.T) {
 	d := validDetails()
-	if errs := d.Validate(); len(errs) > 0 {
-		t.Fatalf("valid details rejected: %v", errs)
+	if err := d.Validate(); err != nil {
+		t.Fatalf("valid details rejected: %v", err)
 	}
 	if d.Contact.FullName != "Jane Smith" || d.Contact.Phone != "+18585550100" || d.Address.State != "CA" {
 		t.Errorf("not normalized: %+v", d)
@@ -60,11 +62,8 @@ func TestDetailsValidate(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			d := validDetails()
 			tc.mutate(&d)
-			found := false
-			for _, e := range d.Validate() {
-				found = found || e.Field == tc.field
-			}
-			if !found {
+			var v *services.ValidationError
+			if !errors.As(d.Validate(), &v) || !slices.ContainsFunc(v.Fields, func(f services.FieldError) bool { return f.Field == tc.field }) {
 				t.Errorf("no error for %s", tc.field)
 			}
 		})
@@ -72,10 +71,7 @@ func TestDetailsValidate(t *testing.T) {
 }
 
 func TestStatusFor(t *testing.T) {
-	if StatusFor(catalog.Cleaning, false) != Confirmed || StatusFor(catalog.HomeCare, false) != RequestReceived {
-		t.Error("cleaning should confirm; home care should be a request")
-	}
-	if StatusFor(catalog.Concierge, true) != RequestReceived {
-		t.Error("anything needing review should be a request")
+	if StatusFor(false) != Confirmed || StatusFor(true) != RequestReceived {
+		t.Error("only bookings needing review should be requests")
 	}
 }

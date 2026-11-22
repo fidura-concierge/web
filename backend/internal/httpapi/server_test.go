@@ -27,7 +27,7 @@ func newTestServer(t *testing.T, extra map[time.Time]int) *Server {
 	st := newFakeStore(extra)
 	planner := availability.NewPlanner(cat, st)
 	planner.Now = func() time.Time { return testNow }
-	return NewServer(cat, true, planner, st)
+	return NewServer(cat, planner, st)
 }
 
 func newTestHandler(t *testing.T) http.Handler {

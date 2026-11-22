@@ -78,7 +78,7 @@ func writeError(w http.ResponseWriter, r *http.Request, err error) {
 		writeProblem(w, apiErr)
 		return
 	}
-	slog.ErrorContext(r.Context(), "unhandled error", "err", err, "request_id", RequestID(r.Context()))
+	slog.ErrorContext(r.Context(), "unhandled error", "err", err, "request_id", requestID(r.Context()))
 	writeProblem(w, errInternal)
 }
 

@@ -28,74 +28,62 @@ func (s *Server) priceAnswers(a ServiceAnswers) (priced, error) {
 		return priced{}, Invalid([]FieldError{{Field: "answers.service", Message: "Choose a service."}})
 	}
 
+	slug := catalog.Slug(disc)
+	svcs := &s.catalog.Services
 	var (
-		slug   catalog.Slug
 		zip    string
-		price  func() pricing.Quote
 		vErr   error
 		review bool
+		price  func() pricing.Quote // called once the answers are valid
 	)
-	svcs := &s.catalog.Services
-	switch catalog.Slug(disc) {
+	switch slug {
 	case catalog.Cleaning:
 		ca, err := a.AsCleaningAnswers()
 		if err != nil {
 			return priced{}, BadRequest("answers: " + err.Error())
 		}
-		c := cleaningFromAPI(ca)
-		cfg := s.catalog.Services.Cleaning
-		slug, zip, vErr = catalog.Cleaning, c.ZIP, c.Validate(cfg.AddOnsEnabled)
+		c, cfg := cleaningFromAPI(ca), svcs.Cleaning
+		zip, vErr = c.ZIP, c.Validate(cfg)
 		price = func() pricing.Quote { return pricing.Cleaning(c, cfg) }
 	case catalog.HomeOrganization:
 		oa, err := a.AsHomeOrganizationAnswers()
 		if err != nil {
 			return priced{}, BadRequest("answers: " + err.Error())
 		}
-		o := organizationFromAPI(oa)
-		cfg := svcs.HomeOrganization
-		slug, zip, vErr = catalog.HomeOrganization, o.ZIP, o.Validate(cfg.AllowsHours)
+		o, cfg := organizationFromAPI(oa), svcs.HomeOrganization
+		zip, vErr = o.ZIP, o.Validate(cfg)
 		price = func() pricing.Quote { return pricing.Hourly(o.Hours, true, cfg) }
 	case catalog.HouseholdManagement:
 		ha, err := a.AsHouseholdManagementAnswers()
 		if err != nil {
 			return priced{}, BadRequest("answers: " + err.Error())
 		}
-		h := householdFromAPI(ha)
-		cfg := svcs.HouseholdManagement
-		slug, zip, vErr = catalog.HouseholdManagement, h.ZIP, h.Validate(cfg.AllowsHours)
+		h, cfg := householdFromAPI(ha), svcs.HouseholdManagement
+		zip, vErr = h.ZIP, h.Validate(cfg)
 		price = func() pricing.Quote { return pricing.Hourly(h.Hours, h.Frequency == services.FrequencyOneTime, cfg) }
 	case catalog.Concierge:
 		ca, err := a.AsConciergeAnswers()
 		if err != nil {
 			return priced{}, BadRequest("answers: " + err.Error())
 		}
-		c := conciergeFromAPI(ca)
-		cfg := svcs.Concierge
-		slug, zip, vErr, review = catalog.Concierge, c.ZIP, c.Validate(cfg.AllowsHours), c.NeedsReview()
+		c, cfg := conciergeFromAPI(ca), svcs.Concierge
+		zip, vErr, review = c.ZIP, c.Validate(cfg), c.NeedsReview()
 		price = func() pricing.Quote { return pricing.Hourly(c.Hours, c.Frequency == services.FrequencyOneTime, cfg) }
 	case catalog.HomeWatch:
 		wa, err := a.AsHomeWatchAnswers()
 		if err != nil {
 			return priced{}, BadRequest("answers: " + err.Error())
 		}
-		h := homeWatchFromAPI(wa)
-		cfg := svcs.HomeWatch
-		validPlan := func(id string) bool { _, ok := cfg.Plan(id); return ok }
-		slug, zip, vErr = catalog.HomeWatch, h.ZIP, h.Validate(validPlan)
-		if plan, ok := cfg.Plan(h.OngoingPlan); ok && h.Plan == services.HomeWatchOngoing {
-			review = plan.RequiresReview
-		}
-		review = review || h.HasSpecialRequest()
+		h, cfg := homeWatchFromAPI(wa), svcs.HomeWatch
+		zip, vErr, review = h.ZIP, h.Validate(cfg), h.NeedsReview(cfg)
 		price = func() pricing.Quote { return pricing.HomeWatch(h, cfg) }
 	case catalog.HomeCare:
 		ca, err := a.AsHomeCareAnswers()
 		if err != nil {
 			return priced{}, BadRequest("answers: " + err.Error())
 		}
-		h := homeCareFromAPI(ca)
-		cfg := svcs.HomeCare
-		slug, zip, review = catalog.HomeCare, h.ZIP, true // always reviewed: assessment + caregiver match
-		vErr = h.Validate(services.HomeCareRules{AllowsHours: cfg.AllowsHours, AllowsDays: cfg.AllowsDays, HasPackage: cfg.HasPackage})
+		h, cfg := homeCareFromAPI(ca), svcs.HomeCare
+		zip, vErr, review = h.ZIP, h.Validate(cfg), h.NeedsReview()
 		price = func() pricing.Quote { return pricing.HomeCare(h, cfg) }
 	default:
 		return priced{}, Invalid([]FieldError{{Field: "answers.service", Message: "This service can't be priced online yet."}})
@@ -156,10 +144,6 @@ func quoteToAPI(q pricing.Quote, withSlot bool) Quote {
 }
 
 func cleaningFromAPI(a CleaningAnswers) services.Cleaning {
-	addOns := make([]string, len(a.AddOns))
-	for i, x := range a.AddOns {
-		addOns[i] = string(x)
-	}
 	return services.Cleaning{
 		Type:          string(a.CleaningType),
 		Frequency:     string(a.Frequency),
@@ -172,7 +156,7 @@ func cleaningFromAPI(a CleaningAnswers) services.Cleaning {
 		Pets:          string(a.Pets),
 		ZIP:           a.Zip,
 		RotatingDeep:  a.RotatingDeepCleaning,
-		AddOns:        addOns,
+		AddOns:        strs(a.AddOns),
 	}
 }
 
@@ -211,9 +195,10 @@ func conciergeFromAPI(a ConciergeAnswers) services.Concierge {
 }
 
 func homeWatchFromAPI(a HomeWatchAnswers) services.HomeWatch {
-	h := services.HomeWatch{
+	return services.HomeWatch{
 		VisitType:          string(a.VisitType),
 		Plan:               string(a.Plan),
+		OngoingPlan:        string(deref(a.OngoingPlan)),
 		PropertyType:       string(a.PropertyType),
 		SquareFootage:      string(a.SquareFootage),
 		ZIP:                a.Zip,
@@ -221,28 +206,17 @@ func homeWatchFromAPI(a HomeWatchAnswers) services.HomeWatch {
 		SpecialRequests:    deref(a.SpecialRequests),
 		Notes:              deref(a.Notes),
 	}
-	if a.OngoingPlan != nil {
-		h.OngoingPlan = string(*a.OngoingPlan)
-	}
-	return h
 }
 
 func homeCareFromAPI(a HomeCareAnswers) services.HomeCare {
-	h := services.HomeCare{
-		Needs:    strs(a.Needs),
-		Schedule: string(a.CareSchedule),
-		ZIP:      a.Zip,
+	return services.HomeCare{
+		Needs:           strs(a.Needs),
+		Schedule:        string(a.CareSchedule),
+		DaysPerWeek:     deref(a.DaysPerWeek),
+		HoursPerVisit:   deref(a.HoursPerVisit),
+		PackageInterest: string(deref(a.PackageInterest)),
+		ZIP:             a.Zip,
 	}
-	if a.DaysPerWeek != nil {
-		h.DaysPerWeek = *a.DaysPerWeek
-	}
-	if a.HoursPerVisit != nil {
-		h.HoursPerVisit = *a.HoursPerVisit
-	}
-	if a.PackageInterest != nil {
-		h.PackageInterest = string(*a.PackageInterest)
-	}
-	return h
 }
 
 // strs converts a slice of string-based enum values.
@@ -265,6 +239,15 @@ func validationProblem(prefix string, err error) error {
 		fields[i] = FieldError{Field: prefix + f.Field, Message: f.Message}
 	}
 	return Invalid(fields)
+}
+
+// deref returns *p, or the zero value when p is nil.
+func deref[T any](p *T) T {
+	if p == nil {
+		var zero T
+		return zero
+	}
+	return *p
 }
 
 func zipNotServed(field string) *Error {

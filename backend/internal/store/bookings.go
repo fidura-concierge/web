@@ -21,13 +21,6 @@ var (
 	ErrIdempotencyConflict = errors.New("idempotency key reused with a different request")
 )
 
-// Booking statuses stored in the database.
-const (
-	StatusConfirmed       = "confirmed"
-	StatusRequestReceived = "request-received"
-	StatusCancelled       = "cancelled"
-)
-
 // NewBooking is what callers supply to create a booking. JSON fields are
 // stored verbatim; the booking package owns their shape.
 type NewBooking struct {

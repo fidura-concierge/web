@@ -1,5 +1,7 @@
 package services
 
+import "fidura/backend/internal/catalog"
+
 // Cleaning types, frequencies, pets and add-ons (values match the API enums).
 const (
 	CleaningStandard         = "standard"
@@ -43,10 +45,9 @@ func RotatingDeepEligible(cleaningType, frequency string) bool {
 	return cleaningType == CleaningStandard && (frequency == FrequencyWeekly || frequency == FrequencyBiweekly)
 }
 
-// Validate checks every field and the conditional rules. addOnsEnabled comes
-// from the catalog.
-func (c Cleaning) Validate(addOnsEnabled bool) error {
-	var v validator
+// Validate checks every field and the conditional rules.
+func (c Cleaning) Validate(cfg catalog.CleaningConfig) error {
+	var v Validator
 	v.oneOf("cleaningType", c.Type, CleaningStandard, CleaningDeep, CleaningMoveInOut, CleaningPostConstruction)
 	v.oneOf("frequency", c.Frequency, FrequencyOneTime, FrequencyWeekly, FrequencyBiweekly, FrequencyMonthly)
 	v.intRange("squareFeet", c.SquareFeet, 300, 15000)
@@ -59,21 +60,12 @@ func (c Cleaning) Validate(addOnsEnabled bool) error {
 	v.zip("zip", c.ZIP)
 
 	if c.RotatingDeep && !RotatingDeepEligible(c.Type, c.Frequency) {
-		v.add("rotatingDeepCleaning", "Rotating Deep Cleaning is only available with Standard Cleaning on a Weekly or Biweekly plan.")
+		v.Add("rotatingDeepCleaning", "Rotating Deep Cleaning is only available with Standard Cleaning on a Weekly or Biweekly plan.")
 	}
-
-	if len(c.AddOns) > 0 && !addOnsEnabled {
-		v.add("addOns", "Add-ons aren't available.")
+	if len(c.AddOns) > 0 && !cfg.AddOnsEnabled {
+		v.Add("addOns", "Add-ons aren't available.")
+	} else {
+		v.choices("addOns", c.AddOns, []string{AddOnInsideOven, AddOnInsideRefrigerator, AddOnInteriorWindows}, "")
 	}
-	seen := map[string]bool{}
-	for _, a := range c.AddOns {
-		switch {
-		case a != AddOnInsideOven && a != AddOnInsideRefrigerator && a != AddOnInteriorWindows:
-			v.add("addOns", "Unknown add-on.")
-		case seen[a]:
-			v.add("addOns", "Each add-on can be chosen once.")
-		}
-		seen[a] = true
-	}
-	return v.err()
+	return v.Err()
 }

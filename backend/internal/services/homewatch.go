@@ -1,5 +1,11 @@
 package services
 
+import (
+	"slices"
+
+	"fidura/backend/internal/catalog"
+)
+
 // Home Watch plan kinds and the request that needs review.
 const (
 	HomeWatchOneTime        = "one-time"
@@ -22,9 +28,9 @@ type HomeWatch struct {
 
 var homeWatchRequests = []string{"mail-packages", "vendor-access", "photo-documentation", "plant-check", "pool-spa-check", HomeWatchSpecialRequest}
 
-// Validate checks the answers. validPlan reports whether an ongoing plan ID exists.
-func (h *HomeWatch) Validate(validPlan func(string) bool) error {
-	var v validator
+// Validate checks the answers; ongoing plans must exist in the catalog.
+func (h *HomeWatch) Validate(cfg catalog.HomeWatchConfig) error {
+	var v Validator
 	v.oneOf("visitType", h.VisitType, "routine", "pre-arrival", "post-departure", "post-storm")
 	v.oneOf("plan", h.Plan, HomeWatchOneTime, HomeWatchOngoing)
 	v.oneOf("propertyType", h.PropertyType, "single-family", "townhouse", "condo", "estate-property")
@@ -35,28 +41,29 @@ func (h *HomeWatch) Validate(validPlan func(string) bool) error {
 
 	switch h.Plan {
 	case HomeWatchOngoing:
-		if !validPlan(h.OngoingPlan) {
-			v.add("ongoingPlan", "Choose a Home Watch plan.")
+		if _, ok := cfg.Plan(h.OngoingPlan); !ok {
+			v.Add("ongoingPlan", "Choose a Home Watch plan.")
 		}
 		// Ongoing plans include their benefits; one-time extras must not be submitted.
 		if len(h.AdditionalRequests) > 0 || h.SpecialRequests != "" {
-			v.add("additionalRequests", "Additional requests are only for one-time visits.")
+			v.Add("additionalRequests", "Additional requests are only for one-time visits.")
 		}
 	case HomeWatchOneTime:
 		if h.OngoingPlan != "" {
-			v.add("ongoingPlan", "Plans are only for an Ongoing Plan.")
+			v.Add("ongoingPlan", "Plans are only for an Ongoing Plan.")
 		}
-		v.choices("additionalRequests", h.AdditionalRequests, false, homeWatchRequests, "")
+		v.choices("additionalRequests", h.AdditionalRequests, homeWatchRequests, "")
 	}
-	return v.err()
+	return v.Err()
 }
 
-// HasSpecialRequest reports a one-time "Other Special Request".
-func (h HomeWatch) HasSpecialRequest() bool {
-	for _, r := range h.AdditionalRequests {
-		if r == HomeWatchSpecialRequest {
-			return true
-		}
+// NeedsReview reports whether Fidura must review the request before
+// confirming it: a plan the catalog marks for review (Estate), or a one-time
+// "Other Special Request".
+func (h HomeWatch) NeedsReview(cfg catalog.HomeWatchConfig) bool {
+	if h.Plan == HomeWatchOngoing {
+		plan, _ := cfg.Plan(h.OngoingPlan)
+		return plan.RequiresReview
 	}
-	return false
+	return slices.Contains(h.AdditionalRequests, HomeWatchSpecialRequest)
 }

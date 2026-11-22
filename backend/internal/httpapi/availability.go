@@ -2,15 +2,13 @@ package httpapi
 
 import (
 	"context"
-	"regexp"
 	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"fidura/backend/internal/catalog"
+	"fidura/backend/internal/services"
 )
-
-var zipRE = regexp.MustCompile(`^\d{5}$`)
 
 // GetAvailability lists arrival windows for a service at a ZIP code.
 func (s *Server) GetAvailability(ctx context.Context, req GetAvailabilityRequestObject) (GetAvailabilityResponseObject, error) {
@@ -18,8 +16,8 @@ func (s *Server) GetAvailability(ctx context.Context, req GetAvailabilityRequest
 	if !p.Service.Valid() {
 		return nil, Invalid([]FieldError{{Field: "service", Message: "Unknown service."}})
 	}
-	if !zipRE.MatchString(p.Zip) {
-		return nil, Invalid([]FieldError{{Field: "zip", Message: "Enter a 5-digit ZIP code."}})
+	if !catalog.ValidZIP(p.Zip) {
+		return nil, Invalid([]FieldError{{Field: "zip", Message: services.ZIPMessage}})
 	}
 	if !s.catalog.ServesZIP(p.Zip) {
 		return nil, zipNotServed("zip")
