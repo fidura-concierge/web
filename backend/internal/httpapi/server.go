@@ -84,7 +84,7 @@ func publicCatalog(c *catalog.Catalog) Catalog {
 }
 
 func hourlyCatalog(h catalog.HourlyConfig) HourlyCatalog {
-	return HourlyCatalog{HourOptions: h.HourOptions, MinimumHours: h.MinimumHours()}
+	return HourlyCatalog{HourOptions: h.HourOptions}
 }
 
 func homeWatchCatalog(h catalog.HomeWatchConfig) HomeWatchCatalog {
@@ -104,7 +104,7 @@ func homeWatchCatalog(h catalog.HomeWatchConfig) HomeWatchCatalog {
 func homeCareCatalog(h catalog.HomeCareConfig) HomeCareCatalog {
 	pkgs := make([]CarePackageInfo, len(h.Packages))
 	for i, p := range h.Packages {
-		pkgs[i] = CarePackageInfo{Id: CarePackage(p.ID), Name: p.Name, Summary: p.Summary, Placeholder: p.Placeholder}
+		pkgs[i] = CarePackageInfo{Id: CarePackage(p.ID), Name: p.Name, Summary: p.Summary}
 	}
 	return HomeCareCatalog{HourOptions: h.HourOptions, DaysPerWeekOptions: h.DaysPerWeekOptions, Packages: pkgs}
 }

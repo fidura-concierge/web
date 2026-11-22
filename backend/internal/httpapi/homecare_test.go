@@ -77,7 +77,7 @@ func TestCareRecipientRules(t *testing.T) {
 func TestCatalogCarePackages(t *testing.T) {
 	var c Catalog
 	_ = json.Unmarshal(do(t, newTestHandler(t), http.MethodGet, "/api/catalog").Body.Bytes(), &c)
-	if len(c.HomeCare.Packages) != 4 || !c.HomeCare.Packages[0].Placeholder || len(c.HomeCare.HourOptions) == 0 {
+	if len(c.HomeCare.Packages) != 4 || c.HomeCare.Packages[0].Name != "Care Package A" || len(c.HomeCare.HourOptions) == 0 {
 		t.Errorf("home care catalog = %+v", c.HomeCare)
 	}
 }

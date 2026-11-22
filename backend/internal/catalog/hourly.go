@@ -18,14 +18,6 @@ type HourlyConfig struct {
 	HourOptions []int `yaml:"hourOptions"`
 }
 
-// MinimumHours is the shortest bookable visit.
-func (h HourlyConfig) MinimumHours() int {
-	if len(h.HourOptions) == 0 {
-		return 0
-	}
-	return h.HourOptions[0]
-}
-
 // AllowsHours reports whether n is a bookable visit length.
 func (h HourlyConfig) AllowsHours(n int) bool { return slices.Contains(h.HourOptions, n) }
 

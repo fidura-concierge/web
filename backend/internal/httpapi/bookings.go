@@ -185,7 +185,6 @@ func bookingToAPI(b store.Booking, loc *time.Location) (Booking, error) {
 		Service:   ServiceSlug(b.Service),
 		Slot:      BookedSlot{Start: b.AppointmentStart.In(loc), End: b.AppointmentEnd.In(loc)},
 		Timezone:  b.Timezone,
-		CreatedAt: b.CreatedAt,
 	}
 	if b.Notes != "" {
 		notes := b.Notes

@@ -801,8 +801,7 @@ type Address struct {
 
 // Availability defines model for Availability.
 type Availability struct {
-	Days     []AvailabilityDay `json:"days"`
-	Timezone string            `json:"timezone"`
+	Days []AvailabilityDay `json:"days"`
 }
 
 // AvailabilityDay defines model for AvailabilityDay.
@@ -845,7 +844,6 @@ type Booking struct {
 	// CareRecipient Required for Home Care, not allowed otherwise.
 	CareRecipient *CareRecipient     `json:"careRecipient,omitempty"`
 	Contact       Contact            `json:"contact"`
-	CreatedAt     time.Time          `json:"createdAt"`
 	Id            openapi_types.UUID `json:"id"`
 	Notes         *string            `json:"notes,omitempty"`
 	Quote         Quote              `json:"quote"`
@@ -890,12 +888,9 @@ type CarePackage string
 
 // CarePackageInfo defines model for CarePackageInfo.
 type CarePackageInfo struct {
-	Id   CarePackage `json:"id"`
-	Name string      `json:"name"`
-
-	// Placeholder True while the content is a development placeholder.
-	Placeholder bool   `json:"placeholder"`
-	Summary     string `json:"summary"`
+	Id      CarePackage `json:"id"`
+	Name    string      `json:"name"`
+	Summary string      `json:"summary"`
 }
 
 // CareRecipient Required for Home Care, not allowed otherwise.
@@ -1145,9 +1140,8 @@ type HomeWatchVisitType string
 
 // HourlyCatalog defines model for HourlyCatalog.
 type HourlyCatalog struct {
-	// HourOptions Bookable visit lengths in hours, ascending.
-	HourOptions  []int `json:"hourOptions"`
-	MinimumHours int   `json:"minimumHours"`
+	// HourOptions Bookable visit lengths in hours, ascending; the first is the minimum.
+	HourOptions []int `json:"hourOptions"`
 }
 
 // HouseholdFrequency defines model for HouseholdFrequency.
@@ -1208,7 +1202,6 @@ type Problem struct {
 	Quote       *Quote        `json:"quote,omitempty"`
 	Status      int           `json:"status"`
 	Title       string        `json:"title"`
-	Type        *string       `json:"type,omitempty"`
 }
 
 // PropertyType defines model for PropertyType.

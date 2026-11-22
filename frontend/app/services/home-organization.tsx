@@ -59,7 +59,7 @@ function Questionnaire({ catalog }: { catalog: Catalog }) {
         title="How Much Time Would You Like to Book?"
         description="Choose the duration for each visit."
         hourOptions={cfg.hourOptions}
-        notice={`A minimum of ${hoursLabel(cfg.minimumHours)} is required. Our team will focus on your priorities.`}
+        notice={`A minimum of ${hoursLabel(Math.min(...cfg.hourOptions))} is required. Our team will focus on your priorities.`}
       />
       <TasksCard
         name="additionalServices"

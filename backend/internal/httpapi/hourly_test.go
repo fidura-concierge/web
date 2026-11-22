@@ -94,7 +94,7 @@ func TestConciergeSpecialRequestIsReviewed(t *testing.T) {
 func TestCatalogHourlyOptions(t *testing.T) {
 	var c Catalog
 	_ = json.Unmarshal(do(t, newTestHandler(t), http.MethodGet, "/api/catalog").Body.Bytes(), &c)
-	if c.HomeOrganization.MinimumHours != 3 || c.Concierge.MinimumHours != 1 || len(c.HouseholdManagement.HourOptions) != 6 {
+	if c.HomeOrganization.HourOptions[0] != 3 || c.Concierge.HourOptions[0] != 1 || len(c.HouseholdManagement.HourOptions) != 6 {
 		t.Errorf("hourly catalog = %+v %+v %+v", c.HomeOrganization, c.HouseholdManagement, c.Concierge)
 	}
 }

@@ -37,7 +37,7 @@ describe("estimateDisplay", () => {
   });
 
   it("says when a ZIP code isn't served", () => {
-    const error = new ApiError({ type: "about:blank", title: "x", status: 422, code: "zip_not_served" });
+    const error = new ApiError({ title: "x", status: 422, code: "zip_not_served" });
     expect(estimateDisplay(q({ error }), true, "")).toMatchObject({ status: "unavailable" });
   });
 });

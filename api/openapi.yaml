@@ -257,7 +257,7 @@ components:
 
     CarePackageInfo:
       type: object
-      required: [id, name, summary, placeholder]
+      required: [id, name, summary]
       properties:
         id:
           $ref: "#/components/schemas/CarePackage"
@@ -265,9 +265,6 @@ components:
           type: string
         summary:
           type: string
-        placeholder:
-          type: boolean
-          description: True while the content is a development placeholder.
 
     HomeWatchCatalog:
       type: object
@@ -299,15 +296,13 @@ components:
 
     HourlyCatalog:
       type: object
-      required: [hourOptions, minimumHours]
+      required: [hourOptions]
       properties:
         hourOptions:
           type: array
-          description: Bookable visit lengths in hours, ascending.
+          description: Bookable visit lengths in hours, ascending; the first is the minimum.
           items:
             type: integer
-        minimumHours:
-          type: integer
 
     CleaningCatalog:
       type: object
@@ -713,10 +708,8 @@ components:
     # ---- Availability -----------------------------------------------------------
     Availability:
       type: object
-      required: [timezone, days]
+      required: [days]
       properties:
-        timezone:
-          type: string
         days:
           type: array
           items:
@@ -844,7 +837,7 @@ components:
 
     Booking:
       type: object
-      required: [id, reference, status, service, answers, quote, slot, timezone, address, contact, createdAt]
+      required: [id, reference, status, service, answers, quote, slot, timezone, address, contact]
       properties:
         id:
           type: string
@@ -872,9 +865,6 @@ components:
           $ref: "#/components/schemas/CareRecipient"
         notes:
           type: string
-        createdAt:
-          type: string
-          format: date-time
 
     BookedSlot:
       type: object
@@ -900,9 +890,6 @@ components:
       type: object
       required: [title, status, code]
       properties:
-        type:
-          type: string
-          default: about:blank
         title:
           type: string
         status:

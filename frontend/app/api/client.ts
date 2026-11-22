@@ -50,7 +50,6 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
     throw new ApiError(err as Problem);
   }
   throw new ApiError({
-    type: "about:blank",
     title: "Request failed",
     status: result.response.status,
     code: "unexpected_response",

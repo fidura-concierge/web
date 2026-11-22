@@ -19,10 +19,9 @@ type HomeCareConfig struct {
 
 // CarePackage is one of the four optional care packages.
 type CarePackage struct {
-	ID          string `yaml:"id"`
-	Name        string `yaml:"name"`
-	Summary     string `yaml:"summary"`
-	Placeholder bool   `yaml:"placeholder"`
+	ID      string `yaml:"id"`
+	Name    string `yaml:"name"`
+	Summary string `yaml:"summary"`
 }
 
 // AllowsHours reports whether n is a bookable visit length.

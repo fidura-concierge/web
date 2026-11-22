@@ -43,7 +43,7 @@ func (s *Server) GetAvailability(ctx context.Context, req GetAvailabilityRequest
 	if err != nil {
 		return nil, err
 	}
-	out := Availability{Timezone: s.catalog.Timezone, Days: make([]AvailabilityDay, len(result))}
+	out := Availability{Days: make([]AvailabilityDay, len(result))}
 	for i, d := range result {
 		slots := make([]Slot, len(d.Slots))
 		for j, sl := range d.Slots {

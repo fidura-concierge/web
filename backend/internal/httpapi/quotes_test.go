@@ -154,7 +154,7 @@ func TestAvailability(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &a); err != nil {
 		t.Fatal(err)
 	}
-	if a.Timezone != "America/Los_Angeles" || len(a.Days) != 3 {
+	if len(a.Days) != 3 {
 		t.Fatalf("availability = %+v", a)
 	}
 	if got := a.Days[2].Date.Format("2006-01-02"); got != "2026-11-23" {

@@ -149,8 +149,6 @@ export interface components {
             id: components["schemas"]["CarePackage"];
             name: string;
             summary: string;
-            /** @description True while the content is a development placeholder. */
-            placeholder: boolean;
         };
         HomeWatchCatalog: {
             /** @description Ongoing plans. Names are approved; prices are demo values; inclusions aren't published yet. */
@@ -167,9 +165,8 @@ export interface components {
             requiresReview: boolean;
         };
         HourlyCatalog: {
-            /** @description Bookable visit lengths in hours, ascending. */
+            /** @description Bookable visit lengths in hours, ascending; the first is the minimum. */
             hourOptions: number[];
-            minimumHours: number;
         };
         CleaningCatalog: {
             /** @description Whether the Optional Add-Ons section is offered (open decision D01). */
@@ -377,7 +374,6 @@ export interface components {
         /** @enum {string} */
         PaymentTiming: "after-service" | "in-advance";
         Availability: {
-            timezone: string;
             days: components["schemas"]["AvailabilityDay"][];
         };
         AvailabilityDay: {
@@ -462,8 +458,6 @@ export interface components {
             contact: components["schemas"]["Contact"];
             careRecipient?: components["schemas"]["CareRecipient"];
             notes?: string;
-            /** Format: date-time */
-            createdAt: string;
         };
         BookedSlot: {
             /** Format: date-time */
@@ -475,8 +469,6 @@ export interface components {
             zip: components["schemas"]["Zip"];
         };
         Problem: {
-            /** @default about:blank */
-            type: string;
             title: string;
             status: number;
             detail?: string;
