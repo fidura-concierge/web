@@ -13,8 +13,9 @@ export default defineConfig({
     host: true, // listen on all interfaces so the container port mapping works
     port: 5173,
     strictPort: true,
-    // Dev only: other containers (e.g. Playwright) reach Vite as "frontend".
-    allowedHosts: ["frontend", "localhost"],
+    // Dev only: accept any Host header, so the site opens from other containers
+    // ("frontend"), a phone on the LAN, or the machine's .local hostname.
+    allowedHosts: true,
     proxy: {
       // Same-origin API calls in dev; Caddy does the same job in production.
       "/api": process.env.API_PROXY_TARGET ?? "http://localhost:8080",

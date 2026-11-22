@@ -57,8 +57,11 @@ services:
     volumes:
       - ./frontend:/app
       - ./api:/api:ro
+    # Published on all interfaces so phones on the same network can open the
+    # dev site at http://<this machine's LAN IP>:5173. Only the frontend is
+    # exposed; it proxies /api to the backend, which stays on 127.0.0.1.
     ports:
-      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+      - "${FRONTEND_PORT:-5173}:5173"
     depends_on:
       - backend
 

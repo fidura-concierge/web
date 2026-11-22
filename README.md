@@ -29,6 +29,10 @@ make           # list all targets
 | Backend  | http://localhost:8080/healthz    |
 | Postgres | localhost:5432 (`make psql`)     |
 
+To try it on a phone, join the same Wi-Fi and open `http://<LAN IP>:5173`
+(`ip -4 -br addr` shows the IP). The dev frontend listens on all interfaces;
+the backend and Postgres stay local-only.
+
 The frontend proxies `/api/*` to the backend, in dev (Vite) and in production
 (Caddy), so the browser only ever talks to one origin.
 
