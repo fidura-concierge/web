@@ -1,5 +1,7 @@
 # Production-like stack: built images, no bind mounts, nothing exposed but the
-# frontend. Run locally with `make prod-up` (needs POSTGRES_PASSWORD in .env).
+# frontend. Run locally with `make prod-up`.
+# PoC: the database uses a test password by default. Set a real
+# POSTGRES_PASSWORD (e.g. in .env) before any real deployment.
 name: fidura-prod
 
 services:
@@ -8,7 +10,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-fidura}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fidura-poc}
       POSTGRES_DB: ${POSTGRES_DB:-fidura}
     volumes:
       - pgdata:/var/lib/postgresql
@@ -25,7 +27,7 @@ services:
     restart: unless-stopped
     environment:
       PORT: "8080"
-      DATABASE_URL: postgres://${POSTGRES_USER:-fidura}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-fidura}?sslmode=disable
+      DATABASE_URL: postgres://${POSTGRES_USER:-fidura}:${POSTGRES_PASSWORD:-fidura-poc}@db:5432/${POSTGRES_DB:-fidura}?sslmode=disable
     depends_on:
       db:
         condition: service_healthy

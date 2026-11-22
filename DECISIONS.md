@@ -16,3 +16,4 @@ package content…) are tracked in the master guide's decision register
 | 2026-11-21 | Every service runs in its own container (db, backend, frontend) in dev and prod. Dev: bind mounts + hot reload (air, Vite). Prod: distroless Go binary; Caddy serves the SPA and proxies `/api`. | Owner's requirement; identical toolchain for everyone. |
 | 2026-11-21 | `make` as the task runner. | Already installed; `just` is not. |
 | 2026-11-21 | Version control: jj colocated with git. | Owner's choice. |
+| 2026-11-21 | PoC: both compose stacks default to test Postgres passwords (`fidura` dev, `fidura-poc` prod). | Proof of concept; no secrets management yet. Must be replaced before any real deployment. |

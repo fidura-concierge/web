@@ -31,7 +31,8 @@ The frontend proxies `/api/*` to the backend, in dev (Vite) and in production
 (Caddy), so the browser only ever talks to one origin.
 
 `make prod-up` builds and runs the production images locally on
-http://localhost:8000 (set `POSTGRES_PASSWORD` in `.env` first; see `.env.example`).
+http://localhost:8000. While this is a PoC both stacks use test database
+passwords; override `POSTGRES_PASSWORD` in `.env` for anything real.
 
 ## Changing the API
 
