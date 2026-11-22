@@ -1,8 +1,16 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 
 import { ApiError, type Quote, type QuoteKind } from "~/api/client";
-import { formatCents, formatRange } from "~/lib/money";
+import { formatCents, formatCentsShort, formatRange } from "~/lib/money";
 import type { PriceDisplay } from "~/ui/pricing";
+
+/** A range, or a single amount when it can't vary (monthly plans), with "/ month" for plans. */
+function rangeText(q: Quote): string {
+  const r = q.range!;
+  let text = r.lowCents === r.highCents ? formatCentsShort(r.lowCents) : formatRange(r.lowCents, r.highCents);
+  if (q.startingAt) text = `From ${text}`;
+  return q.period === "per-month" ? `${text} / month` : text;
+}
 
 /** "No charge today" / "Billed in advance" for a quote. */
 export function paymentCaption(q: Pick<Quote, "paymentTiming" | "dueTodayCents">): string {
@@ -42,9 +50,9 @@ export function estimateDisplay(
   if (!q?.range) return { status: "loading", label };
   return {
     status: "ready",
-    label,
-    amount: formatRange(q.range.lowCents, q.range.highCents),
-    caption: `Transparent pricing · ${paymentCaption(q)}`,
+    label: q.range.lowCents === q.range.highCents ? "Plan price" : label,
+    amount: rangeText(q),
+    caption: q.period === "per-month" ? "Billed monthly in advance" : `Transparent pricing · ${paymentCaption(q)}`,
   };
 }
 
@@ -55,12 +63,12 @@ export function checkoutDisplay(
   hasSlot: boolean,
 ): PriceDisplay {
   if (!hasSlot) {
-    const r = rangeQuote.data?.range;
-    return r
+    const q = rangeQuote.data;
+    return q?.range
       ? {
           status: "ready",
           label: "Your estimated price",
-          amount: formatRange(r.lowCents, r.highCents),
+          amount: rangeText(q),
           caption: "Choose a date and arrival window to see your exact price.",
         }
       : { status: "incomplete", label: "Your estimated price", message: "Choose a date and arrival window to see your price." };
@@ -72,7 +80,10 @@ export function checkoutDisplay(
   return {
     status: "ready",
     label,
-    amount: formatCents(q.amountCents),
-    caption: "Updates automatically if your appointment changes.",
+    amount: `${q.startingAt ? "From " : ""}${formatCents(q.amountCents)}${q.period === "per-month" ? " / month" : ""}`,
+    caption:
+      q.period === "per-month"
+        ? "Billed monthly in advance, starting with your first visit."
+        : "Updates automatically if your appointment changes.",
   };
 }

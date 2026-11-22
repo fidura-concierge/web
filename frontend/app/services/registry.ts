@@ -3,6 +3,7 @@ import type { ServiceSlug } from "~/api/client";
 import { cleaning } from "./cleaning";
 import { concierge } from "./concierge";
 import { homeOrganization } from "./home-organization";
+import { homeWatch } from "./home-watch";
 import { householdManagement } from "./household-management";
 import type { AnswersSchema, ServiceModule } from "./types";
 
@@ -14,6 +15,7 @@ const modules: Partial<Record<ServiceSlug, ServiceModule<AnswersSchema>>> = {
   cleaning: cleaning as unknown as ServiceModule<AnswersSchema>,
   "home-organization": homeOrganization as unknown as ServiceModule<AnswersSchema>,
   "household-management": householdManagement as unknown as ServiceModule<AnswersSchema>,
+  "home-watch": homeWatch as unknown as ServiceModule<AnswersSchema>,
   concierge: concierge as unknown as ServiceModule<AnswersSchema>,
 };
 

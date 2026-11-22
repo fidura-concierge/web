@@ -116,7 +116,9 @@ export function Confirmation({
           <span className="font-semibold">{formatCents(amount)}</span>
         </div>
         <div className="flex items-baseline justify-between rounded-control bg-olive-subtle px-3 py-2.5">
-          <span className="font-serif text-h3">{booking.quote.kind === "final" ? "Total" : "Estimated total"}</span>
+          <span className="font-serif text-h3">
+            {booking.quote.period === "per-month" ? "Monthly" : booking.quote.kind === "final" ? "Total" : "Estimated total"}
+          </span>
           <span className="font-serif text-h3 font-bold text-olive">{formatCents(amount)}</span>
         </div>
       </FormCard>

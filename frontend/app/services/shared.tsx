@@ -136,7 +136,7 @@ export function ZipCard() {
 }
 
 /** "Additional Notes (Optional)" bound to `notes`. */
-export function NotesCard({ label }: { label: string }) {
+export function NotesCard({ label, help }: { label: string; help?: string }) {
   const { register, formState } = useFormContext();
   return (
     <FormCard
@@ -148,6 +148,7 @@ export function NotesCard({ label }: { label: string }) {
     >
       <TextAreaField
         label={label}
+        help={help}
         placeholder="Tell us about any special requests or priorities…"
         maxLength={1000}
         error={errorOf(formState.errors, "notes")}
