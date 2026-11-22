@@ -15,7 +15,8 @@ const variants: Record<Variant, string> = {
   secondary: "border border-olive bg-surface text-olive hover:bg-olive-subtle",
 };
 
-function classes(variant: Variant, block: boolean | undefined, className: string | undefined) {
+/** Button styling, also for links that look like buttons. */
+export function buttonClass(variant: Variant = "primary", block?: boolean, className?: string) {
   return cx(base, variants[variant], block && "w-full", className);
 }
 
@@ -43,7 +44,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={classes(variant, block, className)}
+      className={buttonClass(variant, block, className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
@@ -55,13 +56,7 @@ export function Button({
   );
 }
 
-type ButtonLinkProps = LinkProps & { variant?: Variant; block?: boolean; trailing?: ReactNode };
-
-export function ButtonLink({ variant = "primary", block, trailing, className, children, ...props }: ButtonLinkProps) {
-  return (
-    <Link className={classes(variant, block, typeof className === "string" ? className : undefined)} {...props}>
-      {children}
-      {trailing}
-    </Link>
-  );
+/** A router link styled as a primary button. */
+export function ButtonLink({ className, ...props }: LinkProps & { className?: string }) {
+  return <Link className={buttonClass("primary", false, className)} {...props} />;
 }

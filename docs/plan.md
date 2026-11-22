@@ -67,7 +67,6 @@ backend/
 | `/services/:slug` | Questionnaire |
 | `/services/:slug/checkout` | Checkout |
 | `/services/:slug/confirmation/:bookingId` | Confirmation |
-| `/dev/ui` | Component gallery (dev only) |
 
 ```
 app/
@@ -122,7 +121,7 @@ mockup pages at 390px.
 
 | Step | Scope | Mockup pages |
 |---|---|---|
-| F1 Design system | Tokens, fonts, building blocks in all states, icons, `/dev/ui` | 2–3 |
+| F1 Design system | Tokens, fonts, building blocks in all states, icons (the `/dev/ui` gallery was later removed) | 2–3 |
 | F2 Homepage + shell | Header + menu, hero, Our Services list | 1 |
 | F3 Booking core | API hooks, saved progress, registry, questionnaire frame, checkout, confirmation | — |
 | F4 Cleaning (pilot) | Full questionnaire incl. Rotating Deep Cleaning and add-ons; end to end | 4–10 |

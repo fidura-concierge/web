@@ -1,5 +1,5 @@
 // Full-page screenshot of one route at phone size.
-// Usage (via `make shot p=/dev/ui o=gallery`): node shot.mjs <path> <out.png> [width] [height]
+// Usage (via `make shot p=/services/cleaning o=cleaning`): node shot.mjs <path> <out.png> [width] [height]
 // CLICK=<selector> clicks an element first (e.g. to open a menu); FULL=0 captures only the viewport.
 import { chromium } from "@playwright/test";
 

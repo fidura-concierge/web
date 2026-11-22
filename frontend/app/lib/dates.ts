@@ -1,6 +1,3 @@
-/** Fallback until the catalog (which carries the real zone) has loaded. */
-export const DEFAULT_TIMEZONE = "America/Los_Angeles";
-
 const cache = new Map<string, Intl.DateTimeFormat>();
 
 function fmt(timeZone: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
@@ -26,7 +23,7 @@ export function formatDateLong(instant: string, timeZone: string): string {
 }
 
 /** Instant → "9:00 AM" in the service time zone. */
-export function formatTime(instant: string, timeZone: string): string {
+function formatTime(instant: string, timeZone: string): string {
   return fmt(timeZone, { hour: "numeric", minute: "2-digit" }).format(new Date(instant));
 }
 

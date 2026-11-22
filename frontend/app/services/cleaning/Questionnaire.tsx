@@ -1,16 +1,17 @@
 import { Sparkle } from "lucide-react";
 import { useEffect } from "react";
-import { Controller, useFormContext, useWatch } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 
 import type { Catalog } from "~/api/client";
 import { toNumber } from "~/lib/forms";
 import { formatCentsShort } from "~/lib/money";
-import { ChoicePills, TileGroup } from "~/ui/choices";
 import { Disclosure } from "~/ui/Disclosure";
 import { Checkbox, SelectField, TextField } from "~/ui/fields";
 import { FormCard } from "~/ui/FormCard";
 import { ICON_STROKE } from "~/ui/icons";
 import { Notice } from "~/ui/Notice";
+
+import { PillsField, TilesField, ZipField, petOptions } from "../shared";
 
 import {
   addOnOptions,
@@ -21,7 +22,6 @@ import {
   halfBathroomOptions,
   homeTypeOptions,
   levelOptions,
-  petOptions,
 } from "./options";
 import { type CleaningForm, rotatingDeepEligible } from "./schema";
 
@@ -51,41 +51,13 @@ export function CleaningQuestionnaire({ catalog }: { catalog: Catalog }) {
   return (
     <>
       <FormCard title="Cleaning Service">
-        <Controller
-          control={control}
-          name="cleaningType"
-          render={({ field, fieldState }) => (
-            <TileGroup
-              legend="Cleaning Service"
-              options={cleaningTypeOptions}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              inputRef={field.ref}
-              error={fieldState.error?.message}
-            />
-          )}
-        />
+        <TilesField name="cleaningType" legend="Cleaning Service" options={cleaningTypeOptions} />
       </FormCard>
 
       <Notice>First appointment? We recommend starting with a Deep Cleaning for a more thorough refresh.</Notice>
 
       <FormCard title="How Often Would You Like Service?">
-        <Controller
-          control={control}
-          name="frequency"
-          render={({ field, fieldState }) => (
-            <ChoicePills
-              legend="How often would you like service?"
-              options={frequencyOptions}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              inputRef={field.ref}
-              error={fieldState.error?.message}
-            />
-          )}
-        />
+        <PillsField name="frequency" legend="How often would you like service?" options={frequencyOptions} />
         {eligible && (
           <div className="rounded-control border border-champagne/50 bg-champagne-subtle/40 p-4">
             <div className="flex items-start gap-2">
@@ -186,36 +158,13 @@ export function CleaningQuestionnaire({ catalog }: { catalog: Catalog }) {
             error={errors.pets?.message}
             {...register("pets")}
           />
-          <TextField
-            label="ZIP Code"
-            inputMode="numeric"
-            autoComplete="postal-code"
-            maxLength={5}
-            placeholder="e.g. 92067"
-            error={errors.zip?.message}
-            {...register("zip")}
-          />
+          <ZipField label="ZIP Code" placeholder="e.g. 92067" />
         </div>
       </FormCard>
 
       {addOnsEnabled && (
         <FormCard title="Optional Add-Ons" description="Personalize your cleaning with additional services.">
-          <Controller
-            control={control}
-            name="addOns"
-            render={({ field }) => (
-              <TileGroup
-                multiple
-                columns={1}
-                legend="Optional add-ons"
-                options={addOnOptions}
-                value={field.value ?? []}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                inputRef={field.ref}
-              />
-            )}
-          />
+          <TilesField multiple columns={1} name="addOns" legend="Optional add-ons" options={addOnOptions} />
         </FormCard>
       )}
     </>

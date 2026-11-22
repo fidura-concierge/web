@@ -5,15 +5,14 @@ import { formatDateLong, formatDuration, formatWindow } from "~/lib/dates";
 import { formatCents } from "~/lib/money";
 import { formatPhone } from "~/lib/phone";
 import { serviceMeta } from "~/services/meta";
-import type { AnswersSchema, ServiceModule } from "~/services/types";
+import type { ServiceModule } from "~/services/types";
+import { buttonClass } from "~/ui/Button";
 import { DetailList, PageContainer, StatusHero } from "~/ui/content";
 import { FormCard } from "~/ui/FormCard";
+import { ICON_STROKE } from "~/ui/icons";
 import { Badge } from "~/ui/Notice";
 
 import { paymentCaption } from "./price";
-
-const buttonBase =
-  "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-control px-5 text-body font-medium transition-colors";
 
 /** Lets a long email wrap after the "@" instead of mid-word. */
 function breakableEmail(email: string) {
@@ -44,8 +43,8 @@ export function Confirmation({
   catalog,
 }: {
   booking: Booking;
-  module: ServiceModule<AnswersSchema>;
-  catalog: Catalog | undefined;
+  module: ServiceModule;
+  catalog: Catalog;
 }) {
   const confirmed = booking.status === "confirmed";
   const tz = booking.timezone;
@@ -53,11 +52,11 @@ export function Confirmation({
   const assessment = booking.quote.assessmentRequired === true;
   // biome-ignore lint: answers come back as the same union the module validated.
   const answers = booking.answers as any;
-  const phone = catalog?.contactPhone;
+  const phone = catalog.contactPhone;
 
   const details = [
     { label: "Service", value: serviceMeta[booking.service].name },
-    ...module.detailRows(answers, booking),
+    ...module.detailRows(answers, booking, catalog),
     { label: "Visit Length", value: module.visitLength?.(answers) ?? formatDuration(booking.quote.durationMinutes) },
     { label: "Service Address", value: addressLine(booking) },
     { label: confirmed ? "Next Appointment" : "Requested Date", value: formatDateLong(booking.slot.start, tz) },
@@ -72,10 +71,7 @@ export function Confirmation({
     <PageContainer className="space-y-4">
       <StatusHero
         tone={confirmed ? "confirmed" : "received"}
-        title={
-          module.confirmationTitle?.(booking) ??
-          (confirmed ? "Your Booking Is Confirmed!" : "Your Request Has Been Received")
-        }
+        title={module.confirmationTitle ?? (confirmed ? "Your Booking Is Confirmed!" : "Your Request Has Been Received")}
         subtitle={
           module.confirmationSubtitle ??
           (confirmed
@@ -102,7 +98,7 @@ export function Confirmation({
 
       <FormCard title="Payment Information">
         <div className="flex items-center gap-3 text-help">
-          <Lock aria-hidden className="size-5 shrink-0 text-champagne" strokeWidth={1.5} />
+          <Lock aria-hidden className="size-5 shrink-0 text-champagne" strokeWidth={ICON_STROKE} />
           <span className="flex-1 font-semibold">
             {booking.quote.paymentTiming === "in-advance" ? "Billed in advance" : "Pay after service"}
           </span>
@@ -110,13 +106,13 @@ export function Confirmation({
         </div>
         <p className="text-help text-muted">
           {paymentCaption(booking.quote)}. Payment is processed according to your agreed service terms.
-          {catalog?.demo && " Demo: no payment details were collected."}
+          {catalog.demo && " Demo: no payment details were collected."}
         </p>
       </FormCard>
 
       <FormCard title="Price Summary">
         <div className="flex items-baseline justify-between gap-4 text-help">
-          <span>{module.priceSummaryLabel(answers)}</span>
+          <span>{module.priceSummaryLabel(answers, catalog)}</span>
           <span className="font-semibold">{assessment ? "After assessment" : formatCents(amount)}</span>
         </div>
         {assessment ? (
@@ -161,14 +157,14 @@ export function Confirmation({
           <a
             href={`/api/bookings/${booking.id}/calendar.ics`}
             download={`fidura-${booking.reference}.ics`}
-            className={`${buttonBase} bg-olive text-white hover:bg-olive-hover`}
+            className={buttonClass("primary", true)}
           >
             <CalendarPlus aria-hidden className="size-5" />
             Add to Calendar
           </a>
         )}
         {phone && (
-          <a href={`tel:${phone}`} className={`${buttonBase} border border-olive bg-surface text-olive hover:bg-olive-subtle`}>
+          <a href={`tel:${phone}`} className={buttonClass("secondary", true)}>
             <Phone aria-hidden className="size-5" />
             Contact Us
           </a>

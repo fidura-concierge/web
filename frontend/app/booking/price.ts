@@ -4,13 +4,23 @@ import { ApiError, type Quote, type QuoteKind } from "~/api/client";
 import { formatCents, formatCentsShort, formatRange } from "~/lib/money";
 import type { PriceDisplay } from "~/ui/pricing";
 
-/** A range, or a single amount when it can't vary (monthly plans), with "/ month" for plans. */
+export const ZIP_NOT_SERVED = "We don't serve this ZIP code yet.";
+const ASSESSMENT_CAPTION = "We'll recommend a care plan and price after an initial assessment.";
+
+/** Whether a quote failed because the ZIP code is outside the service area. */
+export function isZipNotServed(error: unknown): boolean {
+  return error instanceof ApiError && error.problem.code === "zip_not_served";
+}
+
+/** Adds "From " to starting prices and " / month" to plans. */
+function decorate(q: Quote, amount: string): string {
+  return `${q.startingAt ? "From " : ""}${amount}${q.period === "per-month" ? " / month" : ""}`;
+}
+
+/** A range, or a single amount when it can't vary (monthly plans). */
 function rangeText(q: Quote): string {
-  if (q.assessmentRequired) return "After assessment";
   const r = q.range!;
-  let text = r.lowCents === r.highCents ? formatCentsShort(r.lowCents) : formatRange(r.lowCents, r.highCents);
-  if (q.startingAt) text = `From ${text}`;
-  return q.period === "per-month" ? `${text} / month` : text;
+  return decorate(q, r.lowCents === r.highCents ? formatCentsShort(r.lowCents) : formatRange(r.lowCents, r.highCents));
 }
 
 /** "No charge today" / "Billed in advance" for a quote. */
@@ -20,7 +30,7 @@ export function paymentCaption(q: Pick<Quote, "paymentTiming" | "dueTodayCents">
 }
 
 /** Checkout price heading by how firm the price is. */
-export function checkoutLabel(kind: QuoteKind | undefined): string {
+function checkoutLabel(kind: QuoteKind | undefined): string {
   switch (kind) {
     case "final":
       return "Your final price";
@@ -32,9 +42,7 @@ export function checkoutLabel(kind: QuoteKind | undefined): string {
 }
 
 function problemDisplay(error: unknown, label: string, refetch: () => void): PriceDisplay {
-  if (error instanceof ApiError && error.problem.code === "zip_not_served") {
-    return { status: "unavailable", label, message: "We don't serve this ZIP code yet." };
-  }
+  if (isZipNotServed(error)) return { status: "unavailable", label, message: ZIP_NOT_SERVED };
   return { status: "error", label, message: "We couldn't load a price.", onRetry: refetch };
 }
 
@@ -50,12 +58,7 @@ export function estimateDisplay(
   const q = quote.data;
   if (!q?.range) return { status: "loading", label };
   if (q.assessmentRequired) {
-    return {
-      status: "ready",
-      label: "Price",
-      amount: rangeText(q),
-      caption: "We'll recommend a care plan and price after an initial assessment.",
-    };
+    return { status: "ready", label: "Price", amount: "After assessment", caption: ASSESSMENT_CAPTION };
   }
   return {
     status: "ready",
@@ -73,26 +76,25 @@ export function checkoutDisplay(
 ): PriceDisplay {
   if (!hasSlot) {
     const q = rangeQuote.data;
+    const label = "Your estimated price";
     return q?.range
       ? {
           status: "ready",
-          label: "Your estimated price",
-          amount: rangeText(q),
+          label,
+          amount: q.assessmentRequired ? "After assessment" : rangeText(q),
           caption: "Choose a date and arrival window to see your exact price.",
         }
-      : { status: "incomplete", label: "Your estimated price", message: "Choose a date and arrival window to see your price." };
+      : { status: "incomplete", label, message: "Choose a date and arrival window to see your price." };
   }
   const label = checkoutLabel(slotQuote.data?.kind);
   if (slotQuote.error && !slotQuote.isFetching) return problemDisplay(slotQuote.error, label, () => void slotQuote.refetch());
   const q = slotQuote.data;
   if (q?.amountCents === undefined || slotQuote.isPlaceholderData) return { status: "loading", label };
-  if (q.assessmentRequired) {
-    return { status: "ready", label, amount: "After assessment", caption: "We'll recommend a care plan and price after an initial assessment." };
-  }
+  if (q.assessmentRequired) return { status: "ready", label, amount: "After assessment", caption: ASSESSMENT_CAPTION };
   return {
     status: "ready",
     label,
-    amount: `${q.startingAt ? "From " : ""}${formatCents(q.amountCents)}${q.period === "per-month" ? " / month" : ""}`,
+    amount: decorate(q, formatCents(q.amountCents)),
     caption:
       q.period === "per-month"
         ? "Billed monthly in advance, starting with your first visit."

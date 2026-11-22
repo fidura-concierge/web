@@ -67,7 +67,7 @@ e2e: ## Playwright flows at phone size against the dev stack (screenshots in e2e
 	$(COMPOSE) --profile tools run --rm playwright sh -c '[ -d node_modules ] || npm ci --no-audit --no-fund; mkdir -p shots && npx playwright test $(args)'
 
 # ---- screenshots -------------------------------------------------------------
-shot: ## Phone-size screenshot: make shot p=/dev/ui o=gallery [click='button[aria-label=Menu]'] [full=0]
+shot: ## Phone-size screenshot: make shot p=/services/cleaning o=cleaning [click='button[aria-label=Menu]'] [full=0]
 	$(COMPOSE) --profile tools run --rm -e CLICK="$(click)" -e FULL="$(full)" playwright sh -c '[ -d node_modules ] || npm ci --no-audit --no-fund; mkdir -p shots && node shot.mjs "$(or $(p),/)" "shots/$(or $(o),shot).png"'
 
 # ---- production-like stack ---------------------------------------------------

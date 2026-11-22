@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import type { CleaningAnswers } from "~/api/client";
+import type { Booking, Catalog, CleaningAnswers } from "~/api/client";
 
 import { cleaning } from ".";
 import { cleaningSchema, rotatingDeepEligible } from "./schema";
+
+// Cleaning's summaries don't read the catalog or the booking.
+const catalog = {} as Catalog;
+const booking = {} as Booking;
 
 const sample: CleaningAnswers = {
   service: "cleaning",
@@ -60,7 +64,7 @@ describe("cleaningSchema", () => {
 
 describe("cleaning module", () => {
   it("summarizes partial answers with placeholders", () => {
-    const rows = Object.fromEntries(cleaning.estimateRows({ cleaningType: "deep" }).map((r) => [r.label, r.value]));
+    const rows = Object.fromEntries(cleaning.estimateRows({ cleaningType: "deep" }, catalog).map((r) => [r.label, r.value]));
     expect(rows).toMatchObject({
       Service: "Deep Cleaning",
       Frequency: "—",
@@ -71,7 +75,7 @@ describe("cleaning module", () => {
 
   it("summarizes complete answers like the mockup", () => {
     const rows = Object.fromEntries(
-      cleaning.estimateRows({ ...sample, addOns: ["inside-oven"] }).map((r) => [r.label, r.value]),
+      cleaning.estimateRows({ ...sample, addOns: ["inside-oven"] }, catalog).map((r) => [r.label, r.value]),
     );
     expect(rows).toMatchObject({
       Service: "Standard Cleaning",
@@ -84,7 +88,7 @@ describe("cleaning module", () => {
   });
 
   it("only lists Rotating Deep Cleaning on confirmations where it was offered", () => {
-    const labels = (a: CleaningAnswers) => cleaning.detailRows(a).map((r) => r.label);
+    const labels = (a: CleaningAnswers) => cleaning.detailRows(a, booking, catalog).map((r) => r.label);
     expect(labels(sample)).toContain("Rotating Deep Cleaning");
     expect(labels({ ...sample, frequency: "monthly" })).not.toContain("Rotating Deep Cleaning");
   });

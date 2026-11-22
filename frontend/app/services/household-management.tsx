@@ -3,14 +3,26 @@ import { useFormContext } from "react-hook-form";
 import { z } from "zod";
 
 import type { Catalog, Schemas } from "~/api/client";
-import { hoursLabel, isCount, toNumber } from "~/lib/forms";
+import { countLabel, hoursLabel, isCount, toNumber } from "~/lib/forms";
 import type { ChoiceOption } from "~/ui/choices";
 import { SelectField } from "~/ui/fields";
 import { FormCard } from "~/ui/FormCard";
 
-import { petOptions } from "./cleaning/options";
-import { HoursCard, NotesCard, PillsCard, TasksCard, ZipCard, labels, notesSchema, zipSchema } from "./shared";
-import type { ServiceModule } from "./types";
+import {
+  HoursCard,
+  NotesCard,
+  PillsCard,
+  TasksCard,
+  ZipCard,
+  dash,
+  enumOf,
+  labelOf,
+  labels,
+  notesSchema,
+  petOptions,
+  zipSchema,
+} from "./shared";
+import type { Same, ServiceModule } from "./types";
 
 type Task = Schemas["HouseholdTask"];
 type Frequency = Schemas["HouseholdFrequency"];
@@ -32,33 +44,25 @@ const frequencyOptions: ChoiceOption<Frequency>[] = [
   { value: "custom", label: "Custom" },
 ];
 
-const plural = (n: number, one: string, many: string, max: number) =>
-  n >= max ? `${max}+ ${many}` : `${n} ${n === 1 ? one : many}`;
-const adultsLabel = (n: number) => plural(n, "adult", "adults", 6);
-const childrenLabel = (n: number) => plural(n, "child", "children", 6);
+const adultsLabel = (n: number) => countLabel(n, "adult", "adults", 6);
+const childrenLabel = (n: number) => countLabel(n, "child", "children", 6);
 const adultOptions = [1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: adultsLabel(n) }));
 const childOptions = [0, 1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: childrenLabel(n) }));
 
 const schema = z.object({
   service: z.literal("household-management"),
-  tasks: z
-    .array(z.enum(taskOptions.map((o) => o.value) as [Task, ...Task[]]))
-    .min(1, "Choose at least one thing we can help with."),
-  frequency: z.enum(frequencyOptions.map((o) => o.value) as [Frequency, ...Frequency[]], {
-    error: "Choose how often you'd like service.",
-  }),
+  tasks: z.array(enumOf(taskOptions)).min(1, "Choose at least one thing we can help with."),
+  frequency: enumOf(frequencyOptions, "Choose how often you'd like service."),
   hours: z.number({ error: "Choose how many hours to book." }).int(),
   adults: z.number({ error: "Choose the number of adults." }).int().min(1).max(6),
   children: z.number({ error: "Choose the number of children." }).int().min(0).max(6),
-  pets: z.enum(["none", "one", "multiple"], { error: "Tell us about pets in the home." }),
+  pets: enumOf(petOptions, "Tell us about pets in the home."),
   zip: zipSchema,
   notes: notesSchema,
 });
 type Form = z.input<typeof schema>;
 
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-const _sameAsApi: Same<z.output<typeof schema>, Schemas["HouseholdManagementAnswers"]> = true;
-void _sameAsApi;
+true satisfies Same<z.output<typeof schema>, Schemas["HouseholdManagementAnswers"]>;
 
 function HouseholdCard() {
   const { register, formState } = useFormContext<Form>();
@@ -106,9 +110,6 @@ function Questionnaire({ catalog }: { catalog: Catalog }) {
   );
 }
 
-const dash = "—";
-const frequencyLabel = (f: unknown) => frequencyOptions.find((o) => o.value === f)?.label;
-
 export const householdManagement: ServiceModule<typeof schema> = {
   slug: "household-management",
   schema,
@@ -118,22 +119,18 @@ export const householdManagement: ServiceModule<typeof schema> = {
   estimateRows: (v) => [
     { label: "Service", value: "Household Management" },
     { label: "Tasks", value: labels(taskOptions, v.tasks) || dash },
-    { label: "Frequency", value: frequencyLabel(v.frequency) ?? dash },
+    { label: "Frequency", value: labelOf(frequencyOptions, v.frequency) ?? dash },
     { label: "Visit Length", value: isCount(v.hours) ? hoursLabel(v.hours) : dash },
     { label: "ZIP Code", value: v.zip || dash },
   ],
   detailRows: (a) => [
     { label: "Selected Services", value: labels(taskOptions, a.tasks) },
-    { label: "Frequency", value: frequencyLabel(a.frequency) ?? a.frequency },
-    {
-      label: "Household",
-      value: `${adultsLabel(a.adults)}, ${childrenLabel(a.children)}, ${petOptions.find((p) => p.value === a.pets)?.label}`,
-    },
+    { label: "Frequency", value: labelOf(frequencyOptions, a.frequency) ?? a.frequency },
+    { label: "Household", value: `${adultsLabel(a.adults)}, ${childrenLabel(a.children)}, ${labelOf(petOptions, a.pets)}` },
   ],
   visitLength: (a) => hoursLabel(a.hours),
   specialInstructions: (a) => a.notes || undefined,
   priceSummaryLabel: (a) => `Household Management — ${hoursLabel(a.hours)}`,
-  outcome: "booking",
   nextSteps: () => [
     { title: "You will receive a reminder", body: "We'll send a reminder 1–2 days before your appointment." },
     { title: "Our team will arrive", body: "We'll arrive within your selected time window and work through your priorities." },

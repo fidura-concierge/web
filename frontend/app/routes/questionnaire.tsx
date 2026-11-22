@@ -24,7 +24,6 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export default function Questionnaire({ loaderData }: Route.ComponentProps) {
   const { slug } = loaderData;
   const meta = serviceMeta[slug];
-  const module = serviceModule(slug);
   const catalog = useCatalog();
   const bookable = catalog.data?.services.find((s) => s.slug === slug)?.bookable;
 
@@ -34,13 +33,13 @@ export default function Questionnaire({ loaderData }: Route.ComponentProps) {
     <PageContainer>
       <PageHeading
         title={meta.bookTitle}
-        subtitle={module && bookable !== false ? "Get an instant estimate. Book online anytime." : undefined}
+        subtitle={bookable !== false ? "Get an instant estimate. Book online anytime." : undefined}
       />
-      {!module || bookable === false ? (
+      {bookable === false ? (
         <Notice>Online booking for {meta.name} isn't available yet.</Notice>
       ) : catalog.data ? (
         // Keyed by slug so switching services starts a fresh form.
-        <QuestionnaireForm key={slug} module={module} catalog={catalog.data} />
+        <QuestionnaireForm key={slug} module={serviceModule(slug)} catalog={catalog.data} />
       ) : (
         <p className="text-help text-muted">Loading…</p>
       )}

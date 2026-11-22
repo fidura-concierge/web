@@ -5,14 +5,14 @@ import { z } from "zod";
 
 import type { Booking, Catalog, Schemas } from "~/api/client";
 import { cx } from "~/lib/cx";
-import { hoursLabel, isCount } from "~/lib/forms";
-import { type ChoiceOption, ChoicePills, TileGroup } from "~/ui/choices";
-import { SelectField, TextAreaField, TextField } from "~/ui/fields";
+import { countLabel, hoursLabel, isCount } from "~/lib/forms";
+import { type ChoiceOption, TileGroup } from "~/ui/choices";
+import { SelectField, TextField } from "~/ui/fields";
 import { FormCard } from "~/ui/FormCard";
 import { Notice } from "~/ui/Notice";
 
-import { TasksCard, ZipCard, labels, zipSchema } from "./shared";
-import type { CheckoutExtension, ServiceModule } from "./types";
+import { NotesCard, PillsField, TasksCard, ZipCard, dash, enumOf, labelOf, labels, zipSchema } from "./shared";
+import type { CheckoutExtension, Same, ServiceModule } from "./types";
 
 type Need = Schemas["CareNeed"];
 type Schedule = Schemas["CareSchedule"];
@@ -45,7 +45,7 @@ const relationshipOptions: { value: Relationship; label: string }[] = [
   { value: "other", label: "Other" },
 ];
 
-const daysLabel = (n: number) => `${n} ${n === 1 ? "day" : "days"} per week`;
+const daysLabel = (n: number) => `${countLabel(n, "day", "days")} per week`;
 /** Optional selects: "" → undefined (not NaN), so "not applicable" validates. */
 const optionalNumber = { setValueAs: (v: unknown) => (v === "" || v == null ? undefined : Number(v)) };
 
@@ -55,12 +55,8 @@ const usesHours = (s: unknown) => s === "one-time" || s === "short-term" || s ==
 const schema = z
   .object({
     service: z.literal("home-care"),
-    needs: z
-      .array(z.enum(needOptions.map((o) => o.value) as [Need, ...Need[]]))
-      .min(1, "Choose at least one kind of help."),
-    careSchedule: z.enum(scheduleOptions.map((o) => o.value) as [Schedule, ...Schedule[]], {
-      error: "Choose a care schedule.",
-    }),
+    needs: z.array(enumOf(needOptions)).min(1, "Choose at least one kind of help."),
+    careSchedule: enumOf(scheduleOptions, "Choose a care schedule."),
     daysPerWeek: z.number().int().min(1).max(7).optional(),
     hoursPerVisit: z.number().int().optional(),
     packageInterest: z.enum(["package-a", "package-b", "package-c", "package-d"]).optional(),
@@ -76,9 +72,7 @@ const schema = z
   });
 type Form = z.input<typeof schema>;
 
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-const _sameAsApi: Same<z.output<typeof schema>, Schemas["HomeCareAnswers"]> = true;
-void _sameAsApi;
+true satisfies Same<z.output<typeof schema>, Schemas["HomeCareAnswers"]>;
 
 /**
  * "Explore Care Packages" — directly under the needs, before Care Schedule,
@@ -147,21 +141,7 @@ function ScheduleCard({ catalog }: { catalog: Catalog }) {
 
   return (
     <FormCard title="Care Schedule" description="Select the arrangement that works best for you.">
-      <Controller
-        control={control}
-        name="careSchedule"
-        render={({ field, fieldState }) => (
-          <ChoicePills
-            legend="Care schedule"
-            options={scheduleOptions}
-            value={field.value}
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-            inputRef={field.ref}
-            error={fieldState.error?.message}
-          />
-        )}
-      />
+      <PillsField name="careSchedule" legend="Care schedule" options={scheduleOptions} />
       {schedule === "not-sure" ? (
         <Notice>No problem — we'll recommend a schedule after an initial care assessment.</Notice>
       ) : (
@@ -223,24 +203,13 @@ function RecipientSection({ firstStep }: { firstStep: number }) {
           {...register("careRelationship")}
         />
       </FormCard>
-      <FormCard
+      <NotesCard
         step={firstStep + 1}
-        title={
-          <>
-            Additional Notes <span className="font-normal">(Optional)</span>
-          </>
-        }
         description="Care routines, accessibility, preferred days or special concerns."
-      >
-        <TextAreaField
-          label="Notes for our care team"
-          optional
-          placeholder="Tell us more…"
-          maxLength={1000}
-          error={e.notes?.message}
-          {...register("notes")}
-        />
-      </FormCard>
+        label="Notes for our care team"
+        optional
+        placeholder="Tell us more…"
+      />
     </>
   );
 }
@@ -249,9 +218,7 @@ const recipientCheckout: CheckoutExtension = {
   shape: {
     careFirstName: z.string().trim().min(1, "Enter the care recipient's first name.").max(100),
     careLastName: z.string().trim().min(1, "Enter the care recipient's last name.").max(100),
-    careRelationship: z.enum(relationshipOptions.map((o) => o.value) as [Relationship, ...Relationship[]], {
-      error: "Choose your relationship to the care recipient.",
-    }),
+    careRelationship: enumOf(relationshipOptions, "Choose your relationship to the care recipient."),
     notes: z.string().trim().max(1000, "Keep notes under 1000 characters."),
   },
   defaults: { careFirstName: "", careLastName: "", careRelationship: "", notes: "" },
@@ -275,10 +242,6 @@ const recipientCheckout: CheckoutExtension = {
 
 // ---- Module --------------------------------------------------------------------
 
-const dash = "—";
-const scheduleLabel = (s: unknown) => scheduleOptions.find((o) => o.value === s)?.label;
-/** Name for a package ID (the confirmation has no catalog). */
-const packageName = (id: Package) => `Care Package ${id.slice(-1).toUpperCase()}`;
 
 export const homeCare: ServiceModule<typeof schema> = {
   slug: "home-care",
@@ -290,23 +253,26 @@ export const homeCare: ServiceModule<typeof schema> = {
     const rows = [
       { label: "Service", value: "Home Care / Senior Support" },
       { label: "Selected Support", value: labels(needOptions, v.needs) || dash },
-      { label: "Care Plan", value: scheduleLabel(v.careSchedule) ?? dash },
+      { label: "Care Plan", value: labelOf(scheduleOptions, v.careSchedule) ?? dash },
     ];
     if (usesDays(v.careSchedule)) rows.push({ label: "Frequency", value: isCount(v.daysPerWeek) ? daysLabel(v.daysPerWeek) : dash });
     if (usesHours(v.careSchedule)) rows.push({ label: "Visit Length", value: isCount(v.hoursPerVisit) ? hoursLabel(v.hoursPerVisit) : dash });
     rows.push({ label: "ZIP Code", value: v.zip || dash });
     return rows;
   },
-  detailRows: (a, booking) => {
+  detailRows: (a, booking, catalog) => {
     const rows = [
       { label: "Selected Services", value: labels(needOptions, a.needs) },
-      { label: "Care Plan", value: scheduleLabel(a.careSchedule) ?? a.careSchedule },
+      { label: "Care Plan", value: labelOf(scheduleOptions, a.careSchedule) ?? a.careSchedule },
     ];
     if (a.daysPerWeek) rows.push({ label: "Frequency", value: daysLabel(a.daysPerWeek) });
-    if (a.packageInterest) rows.push({ label: "Package Interest", value: packageName(a.packageInterest) });
-    const r = booking?.careRecipient;
+    if (a.packageInterest) {
+      const name = catalog.homeCare.packages.find((p) => p.id === a.packageInterest)?.name;
+      rows.push({ label: "Package Interest", value: name ?? a.packageInterest });
+    }
+    const r = booking.careRecipient;
     if (r) {
-      const rel = relationshipOptions.find((o) => o.value === r.relationship)?.label ?? r.relationship;
+      const rel = labelOf(relationshipOptions, r.relationship) ?? r.relationship;
       rows.push({ label: "Care Recipient", value: `${r.firstName} ${r.lastName} (${rel})` });
     }
     return rows;
@@ -315,9 +281,9 @@ export const homeCare: ServiceModule<typeof schema> = {
   priceSummaryLabel: (a) =>
     a.hoursPerVisit ? `Home Care / Senior Support — ${hoursLabel(a.hoursPerVisit)}` : "Home Care — initial assessment",
   // Always reviewed: an assessment and caregiver match come before any confirmation.
-  outcome: "request",
+  needsReview: () => true,
   checkout: recipientCheckout,
-  confirmationTitle: () => "Your Care Request Has Been Received",
+  confirmationTitle: "Your Care Request Has Been Received",
   confirmationSubtitle: "As part of our process, we will complete an initial care assessment before your first visit.",
   nextSteps: (_b: Booking) => [
     { title: "Initial Care Assessment", body: "We'll review needs with you before the first visit." },

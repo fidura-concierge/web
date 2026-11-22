@@ -1,11 +1,5 @@
 import type { ComponentType, ReactNode, SVGProps } from "react";
-import {
-  ConciergeBell,
-  House,
-  type LucideProps,
-  Users,
-  Broom as LucideBroom,
-} from "lucide-react";
+import { Broom, ConciergeBell, House, type LucideProps, Users } from "lucide-react";
 
 import type { ServiceSlug } from "~/api/client";
 
@@ -40,7 +34,7 @@ function custom(displayName: string, paths: ReactNode): Icon {
 }
 
 /** Home Watch: a house protected by a shield (not in lucide). */
-export const HouseShield = custom(
+const HouseShield = custom(
   "HouseShield",
   <>
     <path d="M2.5 10.5 12 3l9.5 7.5" />
@@ -52,7 +46,7 @@ export const HouseShield = custom(
 );
 
 /** Home Organization: storage shelves with items (not in lucide). */
-export const Shelves = custom(
+const Shelves = custom(
   "Shelves",
   <>
     <rect x="3.5" y="2.5" width="17" height="19" rx="1" />
@@ -71,9 +65,6 @@ export const Hanger = custom(
     <path d="M12 9.5 3.4 15.6c-.8.57-.4 1.9.6 1.9h16c1 0 1.4-1.33.6-1.9z" />
   </>,
 );
-
-/** Cleaning uses lucide's broom. */
-export const Broom = LucideBroom;
 
 /** One icon per service, matching the homepage and questionnaire headers. */
 export const serviceIcons: Record<ServiceSlug, Icon> = {

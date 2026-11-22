@@ -2,12 +2,12 @@ import { Bed, Box, CookingPot, FileText, House, ShoppingCart, Sofa, Users } from
 import { z } from "zod";
 
 import type { Catalog, Schemas } from "~/api/client";
-import { hoursLabel, isCount } from "~/lib/forms";
+import { countLabel, hoursLabel, isCount } from "~/lib/forms";
 import type { ChoiceOption } from "~/ui/choices";
 import { Hanger } from "~/ui/icons";
 
-import { HoursCard, PillsCard, TasksCard, ZipCard, labels, zipSchema } from "./shared";
-import type { ServiceModule } from "./types";
+import { HoursCard, PillsCard, TasksCard, ZipCard, dash, enumOf, labels, zipSchema } from "./shared";
+import type { Same, ServiceModule } from "./types";
 
 type Area = Schemas["OrganizationArea"];
 type Extra = Schemas["OrganizationExtra"];
@@ -28,20 +28,18 @@ const extraOptions: ChoiceOption<Extra>[] = [
   { value: "organizing-products", label: "Organizing Products & Supplies", icon: ShoppingCart },
 ];
 
-const spacesLabel = (n: number) => (n >= 5 ? "5+ spaces" : `${n} ${n === 1 ? "space" : "spaces"}`);
+const spacesLabel = (n: number) => countLabel(n, "space", "spaces", 5);
 const spaceOptions = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: spacesLabel(n) }));
 
 const schema = z.object({
   service: z.literal("home-organization"),
-  areas: z.array(z.enum(areaOptions.map((o) => o.value) as [Area, ...Area[]])).min(1, "Choose at least one area."),
+  areas: z.array(enumOf(areaOptions)).min(1, "Choose at least one area."),
   spaces: z.number({ error: "Choose how many spaces." }).int().min(1).max(5),
   hours: z.number({ error: "Choose how much time to book." }).int(),
-  additionalServices: z.array(z.enum(extraOptions.map((o) => o.value) as [Extra, ...Extra[]])),
+  additionalServices: z.array(enumOf(extraOptions)),
   zip: zipSchema,
 });
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-const _sameAsApi: Same<z.output<typeof schema>, Schemas["HomeOrganizationAnswers"]> = true;
-void _sameAsApi;
+true satisfies Same<z.output<typeof schema>, Schemas["HomeOrganizationAnswers"]>;
 
 function Questionnaire({ catalog }: { catalog: Catalog }) {
   const cfg = catalog.homeOrganization;
@@ -72,8 +70,6 @@ function Questionnaire({ catalog }: { catalog: Catalog }) {
   );
 }
 
-const dash = "—";
-
 export const homeOrganization: ServiceModule<typeof schema> = {
   slug: "home-organization",
   schema,
@@ -100,7 +96,6 @@ export const homeOrganization: ServiceModule<typeof schema> = {
   },
   visitLength: (a) => hoursLabel(a.hours),
   priceSummaryLabel: (a) => `Home Organization — ${hoursLabel(a.hours)}`,
-  outcome: "booking",
   nextSteps: () => [
     { title: "You will receive a reminder", body: "We'll send a reminder 1–2 days before your appointment." },
     { title: "Our team will arrive", body: "Our organizers will arrive within your selected time window and focus on your priorities." },

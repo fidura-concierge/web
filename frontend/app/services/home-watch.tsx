@@ -11,17 +11,28 @@ import {
   Wrench,
 } from "lucide-react";
 import { useEffect } from "react";
-import { Controller, useFormContext, useWatch } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import type { Booking, Catalog, Schemas } from "~/api/client";
 import { formatCentsShort } from "~/lib/money";
-import { type ChoiceOption, ChoicePills, TileGroup } from "~/ui/choices";
+import type { ChoiceOption } from "~/ui/choices";
 import { SelectField, TextAreaField } from "~/ui/fields";
 import { FormCard } from "~/ui/FormCard";
 
-import { NotesCard, ZipField, labels, notesSchema, zipSchema } from "./shared";
-import type { ServiceModule } from "./types";
+import {
+  NotesCard,
+  PillsField,
+  TilesField,
+  ZipField,
+  dash,
+  enumOf,
+  labelOf,
+  labels,
+  notesSchema,
+  zipSchema,
+} from "./shared";
+import type { Same, ServiceModule } from "./types";
 
 type VisitType = Schemas["HomeWatchVisitType"];
 type PlanKind = Schemas["HomeWatchPlanKind"];
@@ -42,13 +53,6 @@ const planKindOptions: ChoiceOption<PlanKind>[] = [
   { value: "one-time", label: "One-Time" },
   { value: "ongoing", label: "Ongoing Plan" },
 ];
-
-const planNames: Record<Plan, string> = {
-  essential: "Essential",
-  complete: "Complete",
-  signature: "Signature",
-  estate: "Estate",
-};
 
 const propertyOptions: { value: PropertyType; label: string }[] = [
   { value: "single-family", label: "Single Family Home" },
@@ -81,19 +85,13 @@ const NO_CODES = "Please don't include alarm codes, gate codes or key locations 
 const schema = z
   .object({
     service: z.literal("home-watch"),
-    visitType: z.enum(visitOptions.map((o) => o.value) as [VisitType, ...VisitType[]], {
-      error: "Choose a visit type.",
-    }),
-    plan: z.enum(["one-time", "ongoing"], { error: "Choose One-Time or Ongoing Plan." }),
+    visitType: enumOf(visitOptions, "Choose a visit type."),
+    plan: enumOf(planKindOptions, "Choose One-Time or Ongoing Plan."),
     ongoingPlan: z.enum(["essential", "complete", "signature", "estate"]).optional(),
-    propertyType: z.enum(propertyOptions.map((o) => o.value) as [PropertyType, ...PropertyType[]], {
-      error: "Choose a property type.",
-    }),
-    squareFootage: z.enum(footageOptions.map((o) => o.value) as [Footage, ...Footage[]], {
-      error: "Choose the approximate square footage.",
-    }),
+    propertyType: enumOf(propertyOptions, "Choose a property type."),
+    squareFootage: enumOf(footageOptions, "Choose the approximate square footage."),
     zip: zipSchema,
-    additionalRequests: z.array(z.enum(requestOptions.map((o) => o.value) as [Request, ...Request[]])),
+    additionalRequests: z.array(enumOf(requestOptions)),
     specialRequests: notesSchema,
     notes: notesSchema,
   })
@@ -103,17 +101,14 @@ const schema = z
   });
 type Form = z.input<typeof schema>;
 
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-const _sameAsApi: Same<z.output<typeof schema>, Schemas["HomeWatchAnswers"]> = true;
-void _sameAsApi;
+true satisfies Same<z.output<typeof schema>, Schemas["HomeWatchAnswers"]>;
 
 function planPrice(p: Schemas["HomeWatchPlanInfo"]) {
   return `${p.startingAt ? "From " : ""}${formatCentsShort(p.monthlyPriceCents)} / month`;
 }
 
 function PlanCard({ catalog }: { catalog: Catalog }) {
-  const { control } = useFormContext<Form>();
-  const plan = useWatch({ control, name: "plan" });
+  const plan = useWatch<Form, "plan">({ name: "plan" });
   const planOptions: ChoiceOption<Plan>[] = catalog.homeWatch.plans.map((p) => ({
     value: p.id,
     label: `${p.name} Plan`,
@@ -121,40 +116,8 @@ function PlanCard({ catalog }: { catalog: Catalog }) {
   }));
   return (
     <FormCard title="Select Your Service Plan">
-      <Controller
-        control={control}
-        name="plan"
-        render={({ field, fieldState }) => (
-          <ChoicePills
-            legend="Service plan"
-            columns={2}
-            options={planKindOptions}
-            value={field.value}
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-            inputRef={field.ref}
-            error={fieldState.error?.message}
-          />
-        )}
-      />
-      {plan === "ongoing" && (
-        <Controller
-          control={control}
-          name="ongoingPlan"
-          render={({ field, fieldState }) => (
-            <TileGroup<Plan>
-              legend="Home Watch plan"
-              columns={1}
-              options={planOptions}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              inputRef={field.ref}
-              error={fieldState.error?.message}
-            />
-          )}
-        />
-      )}
+      <PillsField name="plan" legend="Service plan" options={planKindOptions} />
+      {plan === "ongoing" && <TilesField name="ongoingPlan" legend="Home Watch plan" columns={1} options={planOptions} />}
     </FormCard>
   );
 }
@@ -187,27 +150,13 @@ function PropertyCard() {
 }
 
 function RequestsCard() {
-  const { control, register, formState } = useFormContext<Form>();
+  const { register, formState } = useFormContext<Form>();
   return (
     <FormCard
       title="Additional Requests (One-Time Only)"
       description="Available for one-time visits. Ongoing Plans include their applicable benefits."
     >
-      <Controller
-        control={control}
-        name="additionalRequests"
-        render={({ field }) => (
-          <TileGroup<Request>
-            multiple
-            legend="Additional requests"
-            options={requestOptions}
-            value={field.value ?? []}
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-            inputRef={field.ref}
-          />
-        )}
-      />
+      <TilesField multiple name="additionalRequests" legend="Additional requests" options={requestOptions} />
       <TextAreaField
         label="Special Requests"
         optional
@@ -239,21 +188,7 @@ function Questionnaire({ catalog }: { catalog: Catalog }) {
   return (
     <>
       <FormCard title="What Kind of Visit Do You Need?" description="Select a visit type.">
-        <Controller
-          control={control}
-          name="visitType"
-          render={({ field, fieldState }) => (
-            <TileGroup<VisitType>
-              legend="Visit type"
-              options={visitOptions}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              inputRef={field.ref}
-              error={fieldState.error?.message}
-            />
-          )}
-        />
+        <TilesField name="visitType" legend="Visit type" options={visitOptions} />
       </FormCard>
       <PlanCard catalog={catalog} />
       <PropertyCard />
@@ -263,18 +198,16 @@ function Questionnaire({ catalog }: { catalog: Catalog }) {
   );
 }
 
-const dash = "—";
-const labelOf = <V extends string>(opts: ReadonlyArray<{ value: V; label: string }>, v: unknown) =>
-  opts.find((o) => o.value === v)?.label;
+const planInfo = (catalog: Catalog, id: Plan | undefined) => catalog.homeWatch.plans.find((p) => p.id === id);
 
-function planLine(a: Partial<Form>) {
+function planLine(a: Partial<Form>, catalog: Catalog) {
   if (a.plan === "one-time") return "One-Time";
-  if (a.plan === "ongoing") return a.ongoingPlan ? `Ongoing · ${planNames[a.ongoingPlan]} Plan` : "Ongoing Plan";
+  if (a.plan === "ongoing") {
+    const plan = planInfo(catalog, a.ongoingPlan);
+    return plan ? `Ongoing · ${plan.name} Plan` : "Ongoing Plan";
+  }
   return dash;
 }
-
-const needsReview = (a: z.output<typeof schema>) =>
-  a.ongoingPlan === "estate" || a.additionalRequests.includes("other-special-request");
 
 export const homeWatch: ServiceModule<typeof schema> = {
   slug: "home-watch",
@@ -282,11 +215,11 @@ export const homeWatch: ServiceModule<typeof schema> = {
   defaults: { service: "home-watch", additionalRequests: [], specialRequests: "", notes: "" },
   Questionnaire,
   incompleteMessage: "Answer the questions above to see your estimate.",
-  estimateRows: (v) => {
+  estimateRows: (v, catalog) => {
     const rows = [
       { label: "Service", value: "Home Watch" },
       { label: "Selected Tasks", value: labelOf(visitOptions, v.visitType) ?? dash },
-      { label: "Frequency", value: planLine(v) },
+      { label: "Frequency", value: planLine(v, catalog) },
       { label: "Property", value: labelOf(propertyOptions, v.propertyType) ?? dash },
       { label: "ZIP Code", value: v.zip || dash },
     ];
@@ -295,10 +228,10 @@ export const homeWatch: ServiceModule<typeof schema> = {
     }
     return rows;
   },
-  detailRows: (a) => {
+  detailRows: (a, _booking, catalog) => {
     const rows = [
       { label: "Selected Services", value: labelOf(visitOptions, a.visitType) ?? a.visitType },
-      { label: "Service Plan", value: planLine(a) },
+      { label: "Service Plan", value: planLine(a, catalog) },
       {
         label: "Property",
         value: `${labelOf(propertyOptions, a.propertyType)} · ${labelOf(footageOptions, a.squareFootage)}`,
@@ -310,9 +243,15 @@ export const homeWatch: ServiceModule<typeof schema> = {
     return rows;
   },
   specialInstructions: (a) => [a.specialRequests, a.notes].filter(Boolean).join(" · ") || undefined,
-  priceSummaryLabel: (a) =>
-    a.plan === "ongoing" && a.ongoingPlan ? `Home Watch — ${planNames[a.ongoingPlan]} Plan (monthly)` : "Home Watch — One-time visit",
-  outcome: (a) => (needsReview(a) ? "request" : "booking"),
+  priceSummaryLabel: (a, catalog) => {
+    const plan = a.plan === "ongoing" ? planInfo(catalog, a.ongoingPlan) : undefined;
+    return plan ? `Home Watch — ${plan.name} Plan (monthly)` : "Home Watch — One-time visit";
+  },
+  // Same rule as the server: a plan the catalog marks for review (Estate), or a special request.
+  needsReview: (a, catalog) =>
+    a.plan === "ongoing"
+      ? (planInfo(catalog, a.ongoingPlan)?.requiresReview ?? false)
+      : a.additionalRequests.includes("other-special-request"),
   nextSteps: (b: Booking) => {
     if (b.status !== "confirmed") {
       return [

@@ -38,16 +38,37 @@ function useFieldIds(id: string | undefined, help: unknown, error: unknown) {
   };
 }
 
-function Label({ htmlFor, children, optional }: { htmlFor: string; children: ReactNode; optional?: boolean }) {
+type ControlProps = { id: string; "aria-invalid"?: true; "aria-describedby"?: string };
+
+/** Label, optional help, the control and its error, wired up for screen readers. */
+function FieldShell({
+  label,
+  help,
+  error,
+  optional,
+  className,
+  id,
+  children,
+}: FieldShellProps & { id?: string; children: (control: ControlProps) => ReactNode }) {
+  const { fieldId, helpId, errorId } = useFieldIds(id, help, error);
   return (
-    <label htmlFor={htmlFor} className="block text-body font-semibold">
-      {children}
-      {optional && <span className="font-normal text-muted"> (optional)</span>}
-    </label>
+    <div className={className}>
+      <label htmlFor={fieldId} className="block text-body font-semibold">
+        {label}
+        {optional && <span className="font-normal text-muted"> (optional)</span>}
+      </label>
+      {help && (
+        <p id={helpId} className="mt-0.5 text-help text-muted">
+          {help}
+        </p>
+      )}
+      {children({ id: fieldId, "aria-invalid": error ? true : undefined, "aria-describedby": ids(helpId, errorId) })}
+      <FieldError id={errorId}>{error}</FieldError>
+    </div>
   );
 }
 
-export const controlClass =
+const controlClass =
   "mt-1.5 block w-full min-h-12 rounded-control border border-control bg-surface px-3 text-body text-charcoal " +
   "placeholder:text-muted disabled:cursor-not-allowed disabled:bg-ivory disabled:opacity-70 " +
   "aria-invalid:border-2 aria-invalid:border-champagne-strong";
@@ -55,26 +76,10 @@ export const controlClass =
 type TextFieldProps = FieldShellProps & Omit<InputHTMLAttributes<HTMLInputElement>, "className">;
 
 export function TextField({ label, help, error, optional, className, id, ...input }: TextFieldProps) {
-  const { fieldId, helpId, errorId } = useFieldIds(id, help, error);
   return (
-    <div className={className}>
-      <Label htmlFor={fieldId} optional={optional}>
-        {label}
-      </Label>
-      {help && (
-        <p id={helpId} className="mt-0.5 text-help text-muted">
-          {help}
-        </p>
-      )}
-      <input
-        id={fieldId}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={ids(helpId, errorId)}
-        className={controlClass}
-        {...input}
-      />
-      <FieldError id={errorId}>{error}</FieldError>
-    </div>
+    <FieldShell {...{ label, help, error, optional, className, id }}>
+      {(control) => <input {...control} className={controlClass} {...input} />}
+    </FieldShell>
   );
 }
 
@@ -96,66 +101,35 @@ export function SelectField({
   placeholder,
   ...select
 }: SelectFieldProps) {
-  const { fieldId, helpId, errorId } = useFieldIds(id, help, error);
   return (
-    <div className={className}>
-      <Label htmlFor={fieldId} optional={optional}>
-        {label}
-      </Label>
-      {help && (
-        <p id={helpId} className="mt-0.5 text-help text-muted">
-          {help}
-        </p>
+    <FieldShell {...{ label, help, error, optional, className, id }}>
+      {(control) => (
+        <div className="relative">
+          <select {...control} className={cx(controlClass, "appearance-none pr-10")} {...select}>
+            {placeholder !== undefined && <option value="">{placeholder}</option>}
+            {options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            aria-hidden
+            className="pointer-events-none absolute top-[calc(50%+3px)] right-3 size-5 -translate-y-1/2 text-muted"
+          />
+        </div>
       )}
-      <div className="relative">
-        <select
-          id={fieldId}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={ids(helpId, errorId)}
-          className={cx(controlClass, "appearance-none pr-10")}
-          {...select}
-        >
-          {placeholder !== undefined && <option value="">{placeholder}</option>}
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown
-          aria-hidden
-          className="pointer-events-none absolute top-[calc(50%+3px)] right-3 size-5 -translate-y-1/2 text-muted"
-        />
-      </div>
-      <FieldError id={errorId}>{error}</FieldError>
-    </div>
+    </FieldShell>
   );
 }
 
 type TextAreaFieldProps = FieldShellProps & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "className">;
 
 export function TextAreaField({ label, help, error, optional, className, id, rows = 3, ...textarea }: TextAreaFieldProps) {
-  const { fieldId, helpId, errorId } = useFieldIds(id, help, error);
   return (
-    <div className={className}>
-      <Label htmlFor={fieldId} optional={optional}>
-        {label}
-      </Label>
-      {help && (
-        <p id={helpId} className="mt-0.5 text-help text-muted">
-          {help}
-        </p>
-      )}
-      <textarea
-        id={fieldId}
-        rows={rows}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={ids(helpId, errorId)}
-        className={cx(controlClass, "py-2.5")}
-        {...textarea}
-      />
-      <FieldError id={errorId}>{error}</FieldError>
-    </div>
+    <FieldShell {...{ label, help, error, optional, className, id }}>
+      {(control) => <textarea {...control} rows={rows} className={cx(controlClass, "py-2.5")} {...textarea} />}
+    </FieldShell>
   );
 }
 

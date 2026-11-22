@@ -1,18 +1,11 @@
 import { isCount } from "~/lib/forms";
 
+import { dash, labelOf, labels } from "../shared";
 import type { ServiceModule } from "../types";
 
-import {
-  addOnOptions,
-  cleaningTypeOptions,
-  frequencyOptions,
-  homeTypeOptions,
-  labelOf,
-} from "./options";
+import { addOnOptions, cleaningTypeOptions, frequencyOptions, homeTypeOptions } from "./options";
 import { CleaningQuestionnaire } from "./Questionnaire";
 import { type CleaningForm, cleaningSchema, rotatingDeepEligible } from "./schema";
-
-const dash = "—";
 
 function homeSize(v: Partial<CleaningForm>) {
   return isCount(v.squareFeet) ? `${v.squareFeet.toLocaleString("en-US")} sq. ft.` : dash;
@@ -22,10 +15,6 @@ function bedsBaths(v: Partial<CleaningForm>) {
   if (!isCount(v.bedrooms) || !isCount(v.fullBathrooms)) return dash;
   const half = isCount(v.halfBathrooms) ? v.halfBathrooms : 0;
   return `${v.bedrooms} / ${v.fullBathrooms} full, ${half} half`;
-}
-
-function addOnList(values: readonly string[] | undefined) {
-  return (values ?? []).map((a) => labelOf(addOnOptions, a)).join(", ");
 }
 
 export const cleaning: ServiceModule<typeof cleaningSchema> = {
@@ -45,7 +34,7 @@ export const cleaning: ServiceModule<typeof cleaningSchema> = {
       { label: "ZIP Code", value: v.zip || dash },
       { label: "Rotating Deep Cleaning", value: v.rotatingDeepCleaning ? "Selected" : "Not selected" },
     ];
-    if (v.addOns?.length) rows.push({ label: "Add-ons", value: addOnList(v.addOns) });
+    if (v.addOns?.length) rows.push({ label: "Add-ons", value: labels(addOnOptions, v.addOns) });
     return rows;
   },
 
@@ -59,13 +48,11 @@ export const cleaning: ServiceModule<typeof cleaningSchema> = {
     if (rotatingDeepEligible(a.cleaningType, a.frequency)) {
       rows.push({ label: "Rotating Deep Cleaning", value: a.rotatingDeepCleaning ? "Yes" : "No" });
     }
-    if (a.addOns.length) rows.push({ label: "Add-ons", value: addOnList(a.addOns) });
+    if (a.addOns.length) rows.push({ label: "Add-ons", value: labels(addOnOptions, a.addOns) });
     return rows;
   },
 
   priceSummaryLabel: (a) => `Cleaning — ${labelOf(cleaningTypeOptions, a.cleaningType)}`,
-
-  outcome: "booking",
 
   nextSteps: () => [
     { title: "You will receive a reminder", body: "We'll send a reminder 1–2 days before your appointment." },

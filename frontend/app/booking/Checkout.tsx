@@ -12,15 +12,16 @@ import { randomId } from "~/lib/id";
 import { formatCents } from "~/lib/money";
 import { formatDayShort, formatWindow } from "~/lib/dates";
 import { serviceMeta, servicePath } from "~/services/meta";
-import type { AnswersSchema, ServiceModule } from "~/services/types";
+import type { ServiceModule } from "~/services/types";
 import { Button } from "~/ui/Button";
 import { PageContainer } from "~/ui/content";
 import { Checkbox, SelectField, TextField } from "~/ui/fields";
 import { FormCard } from "~/ui/FormCard";
+import { ICON_STROKE } from "~/ui/icons";
 import { Notice } from "~/ui/Notice";
 import { PriceCard } from "~/ui/pricing";
 
-import { useDraft, useDraftStore } from "./draft";
+import { useDraftStore } from "./draft";
 import { checkoutDisplay, paymentCaption } from "./price";
 
 const STATE_NAMES: Record<string, string> = { CA: "California" };
@@ -60,7 +61,7 @@ const fieldMap: Record<string, keyof CheckoutValues> = {
 };
 
 type Props = {
-  module: ServiceModule<AnswersSchema>;
+  module: ServiceModule;
   answers: ServiceAnswers;
   catalog: Catalog;
 };
@@ -76,7 +77,6 @@ export function Checkout({ module, answers, catalog }: Props) {
   const timezone = catalog.timezone;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const draft = useDraft(slug);
   const setSlot = useDraftStore((s) => s.setSlot);
   const create = useCreateBooking();
   const [formError, setFormError] = useState<ReactNode>(null);
@@ -85,13 +85,14 @@ export function Checkout({ module, answers, catalog }: Props) {
 
   const ext = module.checkout;
   const schema = useMemo(() => (ext ? checkoutSchema.extend(ext.shape) : checkoutSchema), [ext]);
+  const savedSlot = useDraftStore.getState().drafts[slug]?.slotStart; // seeds the form only
   const methods = useForm<CheckoutValues>({
     resolver: zodResolver(schema) as never,
     mode: "onTouched",
     defaultValues: {
       ...(ext?.defaults as Partial<CheckoutValues>),
-      date: draft.slotStart?.slice(0, 10) ?? "",
-      slotStart: draft.slotStart ?? "",
+      date: savedSlot?.slice(0, 10) ?? "",
+      slotStart: savedSlot ?? "",
       street: "",
       unit: "",
       city: "",
@@ -129,7 +130,8 @@ export function Checkout({ module, answers, catalog }: Props) {
     }
   }, [availability.data, slotStart, setValue, setSlot, slug]);
 
-  const rangeQuote = useQuote(answers);
+  // The range is only shown until a window is chosen.
+  const rangeQuote = useQuote(slotStart ? undefined : answers);
   const slotQuote = useQuote(slotStart ? answers : undefined, slotStart || undefined);
   const price = checkoutDisplay(rangeQuote, slotQuote, !!slotStart);
 
@@ -203,8 +205,7 @@ export function Checkout({ module, answers, catalog }: Props) {
   }
 
   const step = { appointment: 1, address: 2, contact: 3, extras: 4, payment: 4 + (ext?.steps ?? 0) };
-  const outcome = typeof module.outcome === "function" ? module.outcome(answers) : module.outcome;
-  const submitLabel = outcome === "request" ? "Submit Request" : "Confirm Booking";
+  const submitLabel = module.needsReview?.(answers, catalog) ? "Submit Request" : "Confirm Booking";
 
   return (
     <PageContainer>
@@ -310,7 +311,7 @@ export function Checkout({ module, answers, catalog }: Props) {
 
         <FormCard step={step.payment} title="Secure Payment">
           <div className="flex gap-3 rounded-control border border-champagne/40 bg-champagne-subtle p-3">
-            <Lock aria-hidden className="mt-0.5 size-5 shrink-0 text-champagne" strokeWidth={1.5} />
+            <Lock aria-hidden className="mt-0.5 size-5 shrink-0 text-champagne" strokeWidth={ICON_STROKE} />
             <div className="text-help">
               <p className="font-semibold">Secure Card on File — Stripe</p>
               <p className="text-muted">

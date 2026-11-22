@@ -1,8 +1,7 @@
 import { LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { cx } from "~/lib/cx";
-
+import type { Row } from "./content";
 import { Notice } from "./Notice";
 
 /** What a price panel shows. Pure presentation; callers map API state onto it. */
@@ -48,20 +47,11 @@ function PriceBody({ price, amountClass }: { price: PriceDisplay; amountClass: s
   }
 }
 
-export type SummaryRow = { label: string; value: ReactNode };
-
-type EstimateCardProps = {
-  rows: readonly SummaryRow[];
-  price: PriceDisplay;
-  note?: ReactNode;
-  title?: string;
-};
-
 /** "Your Estimate" card at the end of each questionnaire. */
-export function EstimateCard({ rows, price, note, title = "Your Estimate" }: EstimateCardProps) {
+export function EstimateCard({ rows, price, note }: { rows: readonly Row[]; price: PriceDisplay; note?: ReactNode }) {
   return (
-    <section aria-label={title} className="rounded-card border border-border bg-surface p-4">
-      <h2 className="border-b border-border pb-3 text-h3 font-normal">{title}</h2>
+    <section aria-label="Your Estimate" className="rounded-card border border-border bg-surface p-4">
+      <h2 className="border-b border-border pb-3 text-h3 font-normal">Your Estimate</h2>
       <dl className="divide-y divide-border">
         {rows.map((r) => (
           <div key={r.label} className="flex items-baseline justify-between gap-4 py-2.5 text-help">
@@ -83,13 +73,9 @@ export function EstimateCard({ rows, price, note, title = "Your Estimate" }: Est
 }
 
 /** Compact checkout price card shown right under the chosen date and time. */
-export function PriceCard({ price, className }: { price: PriceDisplay; className?: string }) {
+export function PriceCard({ price }: { price: PriceDisplay }) {
   return (
-    <section
-      aria-label={price.label}
-      aria-live="polite"
-      className={cx("rounded-card border border-champagne/40 bg-olive-subtle p-4", className)}
-    >
+    <section aria-label={price.label} aria-live="polite" className="rounded-card border border-champagne/40 bg-olive-subtle p-4">
       <p className="text-caps font-bold tracking-[0.08em] text-champagne-strong uppercase">{price.label}</p>
       <PriceBody price={price} amountClass="mt-1 font-serif text-h2 font-bold text-olive" />
     </section>

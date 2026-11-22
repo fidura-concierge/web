@@ -9,7 +9,7 @@ import type { ServiceSlug } from "~/api/client";
  * keep selections, and it's gone when the tab closes. Contact details,
  * addresses and payment data are never stored here.
  */
-export type Draft = {
+type Draft = {
   /** Form values as typed — possibly incomplete. */
   answers?: Record<string, unknown>;
   /** ISO start of the chosen arrival window. */
@@ -65,9 +65,3 @@ export const useDraftStore = create<DraftState>()(
     { name: "fidura-drafts", version: 1, storage: createJSONStorage(() => safeSessionStorage) },
   ),
 );
-
-export function useDraft(slug: ServiceSlug): Draft {
-  return useDraftStore((s) => s.drafts[slug]) ?? EMPTY;
-}
-
-const EMPTY: Draft = {};

@@ -4,10 +4,11 @@ import type { ReactNode } from "react";
 import { cx } from "~/lib/cx";
 import { useRouteFocus } from "~/lib/focus";
 
-export type DetailRow = { label: string; value: ReactNode; icon?: ReactNode };
+/** One label/value line of a summary. */
+export type Row = { label: string; value: ReactNode };
 
 /** Label/value rows for booking details (confirmation). */
-export function DetailList({ rows, className }: { rows: readonly DetailRow[]; className?: string }) {
+export function DetailList({ rows, className }: { rows: readonly Row[]; className?: string }) {
   return (
     <dl className={cx("divide-y divide-border", className)}>
       {rows.map((r) => (

@@ -1,5 +1,5 @@
 import { QueryClient, keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   ApiError,
@@ -27,17 +27,17 @@ export const queryKeys = {
   booking: (id: string) => ["booking", id] as const,
 };
 
-/** Services and public configuration. Rarely changes, so it's cached for a while. */
+/** Services and public configuration; fixed while the server runs. */
 export function useCatalog() {
   return useQuery({
     queryKey: queryKeys.catalog,
     queryFn: async ({ signal }) => unwrap(await api.GET("/catalog", { signal })),
-    staleTime: 5 * 60_000,
+    staleTime: Number.POSITIVE_INFINITY,
   });
 }
 
 /** Returns `value` once it has stopped changing for `ms`. */
-export function useDebounced<T>(value: T, ms: number): T {
+function useDebounced<T>(value: T, ms: number): T {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
     const t = setTimeout(() => setSettled(value), ms);
@@ -53,7 +53,7 @@ export function useDebounced<T>(value: T, ms: number): T {
  */
 export function useQuote(answers: ServiceAnswers | undefined, slotStart?: string) {
   const key = useDebounced(JSON.stringify([answers ?? null, slotStart ?? null]), 300);
-  const [debouncedAnswers, debouncedSlot] = JSON.parse(key) as [ServiceAnswers | null, string | null];
+  const [debouncedAnswers, debouncedSlot] = useMemo(() => JSON.parse(key) as [ServiceAnswers | null, string | null], [key]);
   return useQuery({
     queryKey: queryKeys.quote(debouncedAnswers ?? undefined, debouncedSlot ?? undefined),
     queryFn: async ({ signal }) =>
@@ -87,15 +87,11 @@ export function useCreateBooking() {
   });
 }
 
+/** A booking by ID. Bookings don't change in this PoC, so it's never refetched. */
 export function useBooking(id: string) {
   return useQuery({
     queryKey: queryKeys.booking(id),
     queryFn: async ({ signal }) => unwrap(await api.GET("/bookings/{bookingId}", { params: { path: { bookingId: id } }, signal })),
+    staleTime: Number.POSITIVE_INFINITY,
   });
-}
-
-/** Field errors from a problem response, keyed by API path. */
-export function fieldErrors(error: unknown): Record<string, string> {
-  if (!(error instanceof ApiError)) return {};
-  return Object.fromEntries((error.problem.fieldErrors ?? []).map((f) => [f.field, f.message]));
 }

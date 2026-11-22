@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { ApiError, type Quote } from "~/api/client";
 
-import { checkoutDisplay, checkoutLabel, estimateDisplay, paymentCaption } from "./price";
+import { checkoutDisplay, estimateDisplay, paymentCaption } from "./price";
 
 const range: Quote = {
   kind: "estimate",
@@ -68,7 +68,8 @@ describe("checkoutDisplay", () => {
 
 describe("labels", () => {
   it("names prices by how firm they are", () => {
-    expect([checkoutLabel("final"), checkoutLabel("estimate"), checkoutLabel("preliminary")]).toEqual([
+    const label = (kind: Quote["kind"]) => checkoutDisplay(q({}), q({ data: { ...amount, kind } }), true).label;
+    expect([label("final"), label("estimate"), label("preliminary")]).toEqual([
       "Your final price",
       "Your estimated price",
       "Preliminary estimate",

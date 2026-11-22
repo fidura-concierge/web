@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
 
 import { homepageOrder, serviceMeta, servicePath } from "~/services/meta";
+import { ICON_STROKE } from "~/ui/icons";
 
 export function meta() {
   return [
@@ -58,7 +59,7 @@ export default function Home() {
                     <span className="block font-serif text-lg leading-snug font-bold">{name}</span>
                     <span className="block text-help text-muted">{tagline}</span>
                   </span>
-                  <ArrowRight aria-hidden strokeWidth={1.5} className="size-5 shrink-0 text-olive" />
+                  <ArrowRight aria-hidden strokeWidth={ICON_STROKE} className="size-5 shrink-0 text-olive" />
                 </Link>
               </li>
             );

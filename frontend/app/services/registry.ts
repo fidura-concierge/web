@@ -6,22 +6,18 @@ import { homeCare } from "./home-care";
 import { homeOrganization } from "./home-organization";
 import { homeWatch } from "./home-watch";
 import { householdManagement } from "./household-management";
-import type { AnswersSchema, ServiceModule } from "./types";
+import type { ServiceModule } from "./types";
 
-/**
- * Services whose online booking is implemented (all six). A service missing
- * here shows its page title and a "not available online yet" note — never a
- * fake form.
- */
-const modules: Partial<Record<ServiceSlug, ServiceModule<AnswersSchema>>> = {
-  cleaning: cleaning as unknown as ServiceModule<AnswersSchema>,
-  "home-organization": homeOrganization as unknown as ServiceModule<AnswersSchema>,
-  "household-management": householdManagement as unknown as ServiceModule<AnswersSchema>,
-  "home-care": homeCare as unknown as ServiceModule<AnswersSchema>,
-  "home-watch": homeWatch as unknown as ServiceModule<AnswersSchema>,
-  concierge: concierge as unknown as ServiceModule<AnswersSchema>,
-};
+const modules = {
+  cleaning,
+  "home-organization": homeOrganization,
+  "household-management": householdManagement,
+  "home-care": homeCare,
+  "home-watch": homeWatch,
+  concierge,
+} satisfies Record<ServiceSlug, unknown>;
 
-export function serviceModule(slug: ServiceSlug): ServiceModule<AnswersSchema> | undefined {
-  return modules[slug];
+/** The module for a service. Each is typed by its own schema; the shared pages see the general shape. */
+export function serviceModule(slug: ServiceSlug): ServiceModule {
+  return modules[slug] as unknown as ServiceModule;
 }

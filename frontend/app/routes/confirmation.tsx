@@ -13,7 +13,7 @@ import { NotFound, SomethingWentWrong } from "~/ui/errors";
 import type { Route } from "./+types/confirmation";
 
 export function clientLoader({ params }: Route.ClientLoaderArgs) {
-  if (!isServiceSlug(params.slug) || !serviceModule(params.slug)) {
+  if (!isServiceSlug(params.slug)) {
     throw data("Not found", { status: 404 });
   }
   return { slug: params.slug, bookingId: params.bookingId };
@@ -43,14 +43,13 @@ export default function ConfirmationRoute({ loaderData }: Route.ComponentProps) 
   if (booking.error) {
     return booking.error instanceof ApiError && booking.error.status < 500 ? <NotFound /> : <SomethingWentWrong />;
   }
-  if (!booking.data) {
+  if (catalog.error) return <SomethingWentWrong />;
+  if (!booking.data || !catalog.data) {
     return (
       <PageContainer>
         <p className="text-help text-muted">Loading your booking…</p>
       </PageContainer>
     );
   }
-  const module = serviceModule(booking.data.service);
-  if (!module) return <SomethingWentWrong />;
-  return <Confirmation booking={booking.data} module={module} catalog={catalog.data} />;
+  return <Confirmation booking={booking.data} module={serviceModule(booking.data.service)} catalog={catalog.data} />;
 }

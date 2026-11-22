@@ -8,17 +8,15 @@ type DisclosureProps = {
   summary: ReactNode;
   /** Button text while expanded (defaults to `summary`). */
   expandedSummary?: ReactNode;
-  defaultOpen?: boolean;
   children: ReactNode;
-  className?: string;
 };
 
 /** Show/hide extra detail in place. Independent of any selection state. */
-export function Disclosure({ summary, expandedSummary, defaultOpen = false, children, className }: DisclosureProps) {
-  const [open, setOpen] = useState(defaultOpen);
+export function Disclosure({ summary, expandedSummary, children }: DisclosureProps) {
+  const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
-    <div className={className}>
+    <div>
       <button
         type="button"
         aria-expanded={open}
