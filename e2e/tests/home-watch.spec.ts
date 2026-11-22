@@ -1,10 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
 
-import { choose, completeCheckout, freshStart } from "./helpers";
+import { choose, completeCheckout } from "./helpers";
 
 // Home Watch (mobile mockups pp. 30–35, guide Prompt 10).
-
-type Page = import("@playwright/test").Page;
 
 /** Plan tiles carry a price line, so match the label's start. */
 async function choosePlan(page: Page, name: string) {
@@ -18,7 +16,7 @@ async function property(page: Page) {
 }
 
 test("home watch one-time visit", async ({ page }) => {
-  await freshStart(page, "/services/home-watch");
+  await page.goto("/services/home-watch");
   await expect(page.getByText("Monthly", { exact: true })).toHaveCount(0); // the toggle says "Ongoing Plan"
   await choose(page, "Routine Property Check", "One-Time");
   await property(page);
@@ -40,7 +38,7 @@ test("home watch one-time visit", async ({ page }) => {
 });
 
 test("home watch ongoing plan hides and clears one-time extras", async ({ page }) => {
-  await freshStart(page, "/services/home-watch");
+  await page.goto("/services/home-watch");
   await choose(page, "Routine Property Check", "One-Time");
   await property(page);
   await choose(page, "Plant Check");
@@ -75,7 +73,7 @@ test("home watch ongoing plan hides and clears one-time extras", async ({ page }
 });
 
 test("home watch estate plan is a request", async ({ page }) => {
-  await freshStart(page, "/services/home-watch");
+  await page.goto("/services/home-watch");
   await choose(page, "Pre-Arrival Check", "Ongoing Plan");
   await choosePlan(page, "Estate");
   await property(page);

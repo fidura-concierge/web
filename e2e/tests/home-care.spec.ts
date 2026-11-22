@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 
-import { choose, completeCheckout, freshStart } from "./helpers";
+import { choose, completeCheckout } from "./helpers";
 
 // Home Care & Senior Support (mobile mockups pp. 23–29, guide Prompt 09).
 
@@ -15,7 +15,7 @@ async function recipient(page: Page) {
 }
 
 test("home care ongoing care is a request, never 'booked'", async ({ page }) => {
-  await freshStart(page, "/services/home-care");
+  await page.goto("/services/home-care");
   await choose(page, "Companionship & Activities", "Meals & Hydration");
 
   // Explore Care Packages sits right after the needs and before Care Schedule, and is always visible.
@@ -63,7 +63,7 @@ test("home care ongoing care is a request, never 'booked'", async ({ page }) => 
 });
 
 test("home care 'Not Sure Yet' has no made-up price", async ({ page }) => {
-  await freshStart(page, "/services/home-care");
+  await page.goto("/services/home-care");
   await choose(page, "Mobility & Transfers", "Not Sure Yet");
   await expect(page.getByLabel("Hours Per Visit")).toHaveCount(0);
   await page.getByLabel("Service ZIP Code").fill("92037");
@@ -81,7 +81,7 @@ test("home care 'Not Sure Yet' has no made-up price", async ({ page }) => {
 });
 
 test("home care checkout requires the care recipient", async ({ page }) => {
-  await freshStart(page, "/services/home-care");
+  await page.goto("/services/home-care");
   await choose(page, "Medication Reminders", "One-Time");
   await page.getByLabel("Hours Per Visit").selectOption("2");
   await page.getByLabel("Service ZIP Code").fill("92037");

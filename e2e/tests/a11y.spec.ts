@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { bookViaApi, openCleaningCheckout, questionnaires } from "./qa-helpers";
+import { bookViaApi, openCleaningCheckout, questionnaires } from "./helpers";
 
 // Automated WCAG 2.1 A/AA checks with axe on every page type, plus a
 // keyboard-only pass. (Automated checks catch a subset of issues; they don't
@@ -23,8 +23,6 @@ test("homepage and menu", async ({ page }) => {
 for (const q of questionnaires) {
   test(`questionnaire ${q.path}`, async ({ page }) => {
     await page.goto(q.path);
-    await page.evaluate(() => sessionStorage.clear());
-    await page.reload();
     await expect(page.getByRole("heading", { level: 1, name: q.title })).toBeVisible();
     await q.reveal?.(page);
     expect(await violations(page)).toEqual([]);
@@ -51,8 +49,6 @@ test("confirmation", async ({ page }) => {
 
 test("keyboard only: choose tiles and pills, open the disclosure", async ({ page }) => {
   await page.goto("/services/cleaning");
-  await page.evaluate(() => sessionStorage.clear());
-  await page.reload();
 
   // Tab into the first tile group; arrows move between radios, as native radios do.
   const standard = page.getByRole("radio", { name: "Standard Cleaning" });

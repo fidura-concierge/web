@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { choose, completeCheckout, freshStart } from "./helpers";
+import { choose, completeCheckout } from "./helpers";
 
 // Hourly services (mobile mockups pp. 11–22 and 36–41). Each uses the
 // mockup's sample answers and must show the mockup's prices.
 
 test("home organization", async ({ page }) => {
-  await freshStart(page, "/services/home-organization");
+  await page.goto("/services/home-organization");
   await expect(page.getByRole("heading", { level: 1, name: "Book Your Home Organization Service" })).toBeVisible();
 
   await choose(page, "Closets & Wardrobes", "Kitchen & Pantry", "3 spaces", "3 hours");
@@ -35,7 +35,7 @@ test("home organization", async ({ page }) => {
 });
 
 test("home organization requires an area", async ({ page }) => {
-  await freshStart(page, "/services/home-organization");
+  await page.goto("/services/home-organization");
   await choose(page, "2 spaces", "4 hours");
   await page.getByLabel("Service ZIP Code").fill("92037");
   await page.getByRole("button", { name: "Continue to Booking" }).click();
@@ -44,7 +44,7 @@ test("home organization requires an area", async ({ page }) => {
 });
 
 test("household management", async ({ page }) => {
-  await freshStart(page, "/services/household-management");
+  await page.goto("/services/household-management");
   await choose(page, "Laundry & Linen Care", "Household Scheduling & Coordination", "Weekly", "3 hours");
   await expect(page.getByText("Your estimate is based on requested hours, not selected tasks.")).toBeVisible();
   await page.getByLabel("Adults").selectOption("2");
@@ -74,7 +74,7 @@ test("household management", async ({ page }) => {
 });
 
 test("concierge", async ({ page }) => {
-  await freshStart(page, "/services/concierge");
+  await page.goto("/services/concierge");
   // All nine tasks, Transportation & Accompaniment included, and the next
   // section follows the grid directly.
   for (const t of [
@@ -105,7 +105,7 @@ test("concierge", async ({ page }) => {
 });
 
 test("concierge special request is submitted for review, not confirmed", async ({ page }) => {
-  await freshStart(page, "/services/concierge");
+  await page.goto("/services/concierge");
   await choose(page, "Other / Special Request", "One-Time", "2 hours");
   await page.getByLabel("Service ZIP Code").fill("92037");
   await page.getByLabel("Preferred Time of Day").selectOption("flexible");

@@ -1,19 +1,18 @@
 import { expect, test } from "@playwright/test";
 
+import { choose, consent, fillDetails, pickFirstSlot } from "./helpers";
+
 // The full Cleaning flow from the mobile mockups (pp. 4–10), with
 // screenshots saved for side-by-side comparison.
 test("cleaning: questionnaire → checkout → confirmation", async ({ page }) => {
   await page.goto("/services/cleaning");
-  await page.evaluate(() => sessionStorage.clear());
-  await page.reload();
 
   await expect(page.getByRole("heading", { level: 1, name: "Book Your Cleaning Service" })).toBeVisible();
   await expect(page.getByText("Answer the questions above to see your estimate.")).toBeVisible();
   await page.screenshot({ path: "shots/cleaning-1-empty.png", fullPage: true });
 
   // Service and frequency.
-  await page.getByText("Standard Cleaning", { exact: true }).click();
-  await page.getByText("Biweekly", { exact: true }).click();
+  await choose(page, "Standard Cleaning", "Biweekly");
 
   // Rotating Deep Cleaning: visible for Standard + Biweekly; disclosure is independent.
   const rotating = page.getByRole("checkbox", { name: /Add Rotating Deep Cleaning/ });
@@ -45,10 +44,10 @@ test("cleaning: questionnaire → checkout → confirmation", async ({ page }) =
 
   // Monthly hides and clears the upgrade.
   await rotating.check();
-  await page.getByText("Monthly", { exact: true }).click();
+  await choose(page, "Monthly");
   await expect(rotating).toBeHidden();
   await expect(estimate.getByText("Not selected")).toBeVisible();
-  await page.getByText("Biweekly", { exact: true }).click();
+  await choose(page, "Biweekly");
   await expect(rotating).not.toBeChecked();
   await expect(estimate.getByText("$200 – $240")).toBeVisible();
 
@@ -58,9 +57,7 @@ test("cleaning: questionnaire → checkout → confirmation", async ({ page }) =
   await expect(page.getByRole("banner")).toHaveCount(0); // no site header or logo in checkout
   await expect(page.getByText("Your estimated price")).toBeVisible();
 
-  const date = page.getByLabel("Preferred Date");
-  await date.selectOption({ index: 1 });
-  await page.getByLabel("Preferred Arrival Window").selectOption({ index: 1 });
+  await pickFirstSlot(page);
   await expect(page.getByText("Your final price")).toBeVisible();
   await expect(page.getByText("$235.00")).toBeVisible();
   await page.screenshot({ path: "shots/cleaning-3-checkout.png", fullPage: true });
@@ -70,13 +67,8 @@ test("cleaning: questionnaire → checkout → confirmation", async ({ page }) =
   await expect(page.getByText("Enter your street address.")).toBeVisible();
   await expect(page.getByText("Please agree to the Service Terms and Cancellation Policy.")).toBeVisible();
 
-  await page.getByLabel("Street address").fill("1234 Example Drive");
-  await page.getByLabel("City").fill("San Diego");
-  await page.getByLabel("Full Name").fill("Test Customer");
-  await page.getByLabel("Email Address").fill("test.customer@example.com");
-  await page.getByLabel("Phone Number").fill("(858) 555-0100");
-  await page.getByRole("checkbox", { name: /Service Terms/ }).check();
-  await page.getByRole("checkbox", { name: /authorize Fidura/ }).check();
+  await fillDetails(page);
+  await consent(page);
   await page.getByRole("button", { name: "Confirm Booking" }).click();
 
   // Confirmation comes from the server and survives a reload.
