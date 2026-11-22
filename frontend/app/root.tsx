@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 
+import "@fontsource-variable/inter";
 import "./app.css";
 
 export function Layout({ children }: { children: ReactNode }) {
