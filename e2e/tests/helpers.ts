@@ -20,7 +20,14 @@ export async function choose(page: Page, ...labels: string[]) {
  */
 export async function completeCheckout(
   page: Page,
-  opts: { priceLabel: string; amount: string; submit: string; screenshot?: string },
+  opts: {
+    priceLabel: string;
+    amount: string;
+    submit: string;
+    screenshot?: string;
+    /** Fills service-specific checkout sections before submitting. */
+    extra?: (page: Page) => Promise<void>;
+  },
 ) {
   await expect(page.getByRole("banner")).toHaveCount(0);
   await page.getByLabel("Preferred Date").selectOption({ index: 1 });
@@ -34,6 +41,7 @@ export async function completeCheckout(
   await page.getByLabel("Full Name").fill("Test Customer");
   await page.getByLabel("Email Address").fill("test.customer@example.com");
   await page.getByLabel("Phone Number").fill("858-555-0100");
+  if (opts.extra) await opts.extra(page);
   await page.getByRole("checkbox", { name: /Service Terms/ }).check();
   await page.getByRole("checkbox", { name: /authorize Fidura/ }).check();
   await page.getByRole("button", { name: opts.submit }).click();
