@@ -121,6 +121,11 @@ export interface components {
              */
             timezone: string;
             /**
+             * @description Two-letter state of the service area; every address must be in it.
+             * @example CA
+             */
+            serviceState: string;
+            /**
              * @description Fidura's phone number in E.164 form. Omitted until one is configured; the UI hides call links without it.
              * @example +18585550100
              */

@@ -355,8 +355,13 @@ type Catalog struct {
 	ContactPhone *string `json:"contactPhone,omitempty"`
 
 	// Demo True while prices and availability are demo data.
-	Demo     bool          `json:"demo"`
-	Services []ServiceInfo `json:"services"`
+	Demo bool `json:"demo"`
+
+	// ServiceState Two-letter state of the service area; every address must be in it.
+	//
+	// Example: CA
+	ServiceState string        `json:"serviceState"`
+	Services     []ServiceInfo `json:"services"`
 
 	// Timezone IANA time zone that appointments are scheduled in.
 	//

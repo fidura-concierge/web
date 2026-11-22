@@ -51,7 +51,7 @@ func TestGetCatalog(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if !got.Demo || got.Timezone != "America/Los_Angeles" {
+	if !got.Demo || got.Timezone != "America/Los_Angeles" || got.ServiceState != "CA" {
 		t.Errorf("demo=%v timezone=%q", got.Demo, got.Timezone)
 	}
 	if len(got.Services) != len(catalog.Slugs) {

@@ -200,7 +200,7 @@ components:
 
     Catalog:
       type: object
-      required: [demo, timezone, services, cleaning]
+      required: [demo, timezone, serviceState, services, cleaning]
       properties:
         demo:
           type: boolean
@@ -209,6 +209,10 @@ components:
           type: string
           description: IANA time zone that appointments are scheduled in.
           example: America/Los_Angeles
+        serviceState:
+          type: string
+          description: Two-letter state of the service area; every address must be in it.
+          example: CA
         contactPhone:
           type: string
           description: >-

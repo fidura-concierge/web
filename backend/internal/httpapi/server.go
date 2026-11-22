@@ -59,9 +59,10 @@ func (s *Server) GetCatalog(_ context.Context, _ GetCatalogRequestObject) (GetCa
 	}
 	cleaning := s.catalog.Services.Cleaning
 	resp := GetCatalog200JSONResponse{
-		Demo:     s.demo,
-		Timezone: s.catalog.Timezone,
-		Services: services,
+		Demo:         s.demo,
+		Timezone:     s.catalog.Timezone,
+		ServiceState: s.catalog.ServiceArea.State,
+		Services:     services,
 		Cleaning: CleaningCatalog{
 			AddOnsEnabled:             cleaning.AddOnsEnabled,
 			RotatingDeepPerVisitCents: int64(cleaning.Pricing.RotatingDeepPerVisit) * 100,
