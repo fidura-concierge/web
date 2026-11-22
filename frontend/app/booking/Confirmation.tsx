@@ -57,11 +57,14 @@ export function Confirmation({
   const details = [
     { label: "Service", value: serviceMeta[booking.service].name },
     ...module.detailRows(answers),
-    { label: "Visit Length", value: formatDuration(booking.quote.durationMinutes) },
+    { label: "Visit Length", value: module.visitLength?.(answers) ?? formatDuration(booking.quote.durationMinutes) },
     { label: "Service Address", value: addressLine(booking) },
     { label: confirmed ? "Next Appointment" : "Requested Date", value: formatDateLong(booking.slot.start, tz) },
     { label: "Arrival Window", value: formatWindow(booking.slot.start, booking.slot.end, tz) },
-    { label: "Special Instructions", value: booking.notes || "None at this time" },
+    {
+      label: "Special Instructions",
+      value: booking.notes || module.specialInstructions?.(answers) || "None at this time",
+    },
   ];
 
   return (

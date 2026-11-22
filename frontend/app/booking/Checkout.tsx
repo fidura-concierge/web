@@ -198,7 +198,8 @@ export function Checkout({ module, answers, catalog }: Props) {
   }
 
   const step = { appointment: 1, address: 2, contact: 3, payment: 4 };
-  const submitLabel = module.outcome === "request" ? "Submit Request" : "Confirm Booking";
+  const outcome = typeof module.outcome === "function" ? module.outcome(answers) : module.outcome;
+  const submitLabel = outcome === "request" ? "Submit Request" : "Confirm Booking";
   const Extras = module.CheckoutExtras;
 
   return (

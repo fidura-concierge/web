@@ -1,3 +1,5 @@
+import { isCount } from "~/lib/forms";
+
 import type { ServiceModule } from "../types";
 
 import {
@@ -11,7 +13,6 @@ import { CleaningQuestionnaire } from "./Questionnaire";
 import { type CleaningForm, cleaningSchema, rotatingDeepEligible } from "./schema";
 
 const dash = "—";
-const isCount = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 
 function homeSize(v: Partial<CleaningForm>) {
   return isCount(v.squareFeet) ? `${v.squareFeet.toLocaleString("en-US")} sq. ft.` : dash;

@@ -11,6 +11,8 @@ export type AnswersSchema = z.ZodType<ServiceAnswers, any>;
 
 export type NextStep = { title: string; body: string };
 
+export type Outcome = "booking" | "request";
+
 /**
  * Everything the shared questionnaire, checkout and confirmation pages need
  * from one service. Each service lives in services/<slug>/.
@@ -29,10 +31,17 @@ export interface ServiceModule<S extends AnswersSchema = AnswersSchema> {
   incompleteMessage: string;
   /** Service-specific rows of the confirmation's Booking Details. */
   detailRows: (answers: z.output<S>) => DetailRow[];
+  /** Exact visit length for the confirmation (hourly services); default "About N hours". */
+  visitLength?: (answers: z.output<S>) => string;
+  /** Notes given in the questionnaire, shown as Special Instructions. */
+  specialInstructions?: (answers: z.output<S>) => string | undefined;
   /** "Selected Services" line for the confirmation's price summary. */
   priceSummaryLabel: (answers: z.output<S>) => string;
-  /** booking → "Confirm Booking"; request → "Submit Request". */
-  outcome: "booking" | "request";
+  /**
+   * booking → "Confirm Booking"; request → "Submit Request" (Fidura reviews it
+   * before confirming). May depend on the answers.
+   */
+  outcome: Outcome | ((answers: z.output<S>) => Outcome);
   /** "What Happens Next?" on the confirmation page. */
   nextSteps: (booking: Booking) => NextStep[];
   /** Extra checkout sections (e.g. Home Care's care recipient), rendered before payment. */

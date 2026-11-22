@@ -70,37 +70,58 @@ export function TileGroup<V extends string>(props: GroupBase<V> & (Single<V> | M
         {options.map((o, i) => {
           const checked = isChecked(o.value);
           const Icon = o.icon;
+          const input = (
+            <input
+              type={kind}
+              name={name}
+              value={o.value}
+              checked={checked}
+              disabled={o.disabled}
+              onChange={() => toggle(o.value)}
+              onBlur={onBlur}
+              ref={i === 0 ? inputRef : undefined}
+              aria-invalid={error ? true : undefined}
+              className="sr-only"
+            />
+          );
+          const tile = cx(
+            "min-h-16 cursor-pointer rounded-control border p-3 transition-colors",
+            checked ? "border-olive bg-olive-subtle" : "border-border bg-surface hover:border-control",
+            o.disabled && "cursor-not-allowed opacity-50",
+            focusRing,
+          );
+          const description = o.description && (
+            <span className="mt-0.5 block font-normal text-muted">{o.description}</span>
+          );
+
+          if (columns === 1) {
+            return (
+              <label key={o.value} className={cx(tile, "flex items-start gap-2")}>
+                {input}
+                <span className="mt-0.5">
+                  <Indicator kind={kind} checked={checked} />
+                </span>
+                {Icon && <Icon aria-hidden strokeWidth={ICON_STROKE} className="size-6 shrink-0 text-champagne" />}
+                <span className="min-w-0 text-help leading-snug font-medium">
+                  {o.label}
+                  {description}
+                </span>
+              </label>
+            );
+          }
+
+          // Narrow two-column tile: the indicator floats left and the icon sits
+          // inline, so only the first line is shortened and long words
+          // ("Accompaniment") get the tile's full width. 13px as in the mockups.
           return (
-            <label
-              key={o.value}
-              className={cx(
-                "flex min-h-16 cursor-pointer items-start gap-2 rounded-control border p-3 transition-colors",
-                checked ? "border-olive bg-olive-subtle" : "border-border bg-surface hover:border-control",
-                o.disabled && "cursor-not-allowed opacity-50",
-                focusRing,
-              )}
-            >
-              <input
-                type={kind}
-                name={name}
-                value={o.value}
-                checked={checked}
-                disabled={o.disabled}
-                onChange={() => toggle(o.value)}
-                onBlur={onBlur}
-                ref={i === 0 ? inputRef : undefined}
-                aria-invalid={error ? true : undefined}
-                className="sr-only"
-              />
-              <span className="mt-0.5">
+            <label key={o.value} className={cx(tile, "block text-[0.8125rem] leading-snug font-medium")}>
+              {input}
+              {/* Exactly one line tall (leading-snug = 1.375em) so only the first line wraps around it. */}
+              <span className="float-left mr-2 h-[1.375em]">
                 <Indicator kind={kind} checked={checked} />
               </span>
-              {Icon && columns === 1 && (
-                <Icon aria-hidden strokeWidth={ICON_STROKE} className="size-6 shrink-0 text-champagne" />
-              )}
-              {/* In narrow two-column tiles the icon sits inline so wrapped lines get the full width. */}
-              <span className="min-w-0 text-help leading-snug font-medium hyphens-auto [overflow-wrap:anywhere]">
-                {Icon && columns === 2 && (
+              <span className="hyphens-auto [overflow-wrap:anywhere]">
+                {Icon && (
                   <Icon
                     aria-hidden
                     strokeWidth={ICON_STROKE}
@@ -108,8 +129,8 @@ export function TileGroup<V extends string>(props: GroupBase<V> & (Single<V> | M
                   />
                 )}
                 {o.label}
-                {o.description && <span className="mt-0.5 block font-normal text-muted">{o.description}</span>}
               </span>
+              {description}
             </label>
           );
         })}
@@ -147,6 +168,7 @@ export function ChoicePills<V extends string>(props: GroupBase<V> & Single<V> & 
               key={o.value}
               className={cx(
                 "flex min-h-11 cursor-pointer items-center justify-center rounded-control border px-1 text-center text-help whitespace-nowrap transition-colors",
+                lastRowSpan(i, options.length, columns),
                 checked
                   ? "border-olive bg-olive font-semibold text-white"
                   : "border-border bg-surface text-charcoal hover:border-control",
@@ -174,4 +196,16 @@ export function ChoicePills<V extends string>(props: GroupBase<V> & Single<V> & 
       <FieldError id={errorId}>{error}</FieldError>
     </fieldset>
   );
+}
+
+const spanClass: Record<number, string> = { 2: "col-span-2", 3: "col-span-3", 4: "col-span-4" };
+
+/**
+ * A short last row stretches to the full width, as in the mockups
+ * ("7 hours | 8 hours", "5+ spaces", "Custom").
+ */
+function lastRowSpan(index: number, count: number, columns: number): string | undefined {
+  const rest = count % columns;
+  if (rest === 0 || index < count - rest || columns % rest !== 0) return undefined;
+  return spanClass[columns / rest];
 }

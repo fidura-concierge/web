@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 
 import type { Catalog } from "~/api/client";
+import { toNumber } from "~/lib/forms";
 import { formatCentsShort } from "~/lib/money";
 import { ChoicePills, TileGroup } from "~/ui/choices";
 import { Disclosure } from "~/ui/Disclosure";
@@ -23,10 +24,6 @@ import {
   petOptions,
 } from "./options";
 import { type CleaningForm, rotatingDeepEligible } from "./schema";
-
-/** "" or junk → NaN so validation reports it; "2,000" → 2000. */
-export const toNumber = (v: unknown) =>
-  v === "" || v === null || v === undefined ? Number.NaN : Number(String(v).replace(/[,\s]/g, ""));
 
 export function CleaningQuestionnaire({ catalog }: { catalog: Catalog }) {
   const { control, register, setValue, getValues, formState } = useFormContext<CleaningForm>();
