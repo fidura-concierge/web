@@ -1,0 +1,16 @@
+# frontend
+frontend/node_modules/
+frontend/build/
+frontend/.react-router/
+
+# backend
+backend/tmp/
+backend/server
+
+# local env
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store

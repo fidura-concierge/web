@@ -1,0 +1,68 @@
+# Development stack. Start with `make up` (see Makefile for the rest).
+# Source is bind-mounted, so the backend (air) and frontend (Vite) hot-reload.
+name: fidura
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fidura}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fidura}
+      POSTGRES_DB: ${POSTGRES_DB:-fidura}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      target: dev
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    environment:
+      PORT: "8080"
+      DATABASE_URL: postgres://${POSTGRES_USER:-fidura}:${POSTGRES_PASSWORD:-fidura}@db:5432/${POSTGRES_DB:-fidura}?sslmode=disable
+    volumes:
+      - ./backend:/app
+      - ./api:/api:ro
+      - gomod:/home/app/go/pkg/mod
+      - gobuild:/home/app/.cache/go-build
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 60s
+
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      HOME: /tmp
+      API_PROXY_TARGET: http://backend:8080
+    volumes:
+      - ./frontend:/app
+      - ./api:/api:ro
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  gomod:
+  gobuild:
