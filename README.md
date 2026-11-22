@@ -1,7 +1,9 @@
 # Fidura website
 
 Booking website for Fidura Concierge & Care Group: a homepage plus six service
-booking flows (questionnaire → checkout → confirmation). Mobile view first.
+booking flows (questionnaire → checkout → confirmation) — Cleaning, Home
+Organization, Household Management, Home Care & Senior Support, Home Watch and
+Concierge. Mobile view first. Prices and availability are demo data.
 
 ```
 api/        OpenAPI contract — source of truth for the API
@@ -33,6 +35,16 @@ The frontend proxies `/api/*` to the backend, in dev (Vite) and in production
 `make prod-up` builds and runs the production images locally on
 http://localhost:8000. While this is a PoC both stacks use test database
 passwords; override `POSTGRES_PASSWORD` in `.env` for anything real.
+
+## Tests
+
+```sh
+make test   # backend (incl. Postgres) + frontend unit tests and typecheck
+make e2e    # Playwright: every flow, layouts at 320–430px, accessibility
+make shot p=/services/cleaning o=cleaning   # one phone-size screenshot
+```
+
+Results and coverage: [`docs/qa.md`](docs/qa.md). Plan: [`docs/plan.md`](docs/plan.md).
 
 ## Changing the API
 

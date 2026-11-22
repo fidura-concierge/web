@@ -1,5 +1,8 @@
 # Design and implementation plan
 
+> **Status (2026-11-21):** B1–B7 and F1–F10 done — all six services work end to
+> end on mobile; see [qa.md](qa.md). Remaining: B8 (Stripe test mode, needs keys).
+
 Mobile view only (320–430px, designed at 390px). Spec: the master guide and the
 mobile screenshots, as recorded in `DECISIONS.md`. PoC: demo prices, test passwords.
 
