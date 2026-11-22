@@ -30,6 +30,11 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 }
 
+/** Default title, also baked into the SPA's index.html; pages override it. */
+export function meta() {
+  return [{ title: "Fidura Concierge & Care Group" }];
+}
+
 export default function App() {
   return <Outlet />;
 }

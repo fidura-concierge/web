@@ -150,7 +150,8 @@ export function ChoicePills<V extends string>(props: GroupBase<V> & Single<V> & 
   const name = useId();
   const descId = description ? `${name}-desc` : undefined;
   const errorId = error ? `${name}-error` : undefined;
-  const cols = { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" }[columns];
+  // Four per row from 360px; two per row on the narrowest phones so labels fit.
+  const cols = { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-2 min-[360px]:grid-cols-4" }[columns];
 
   return (
     <fieldset className={className} aria-describedby={ids(descId, errorId)}>
@@ -167,7 +168,9 @@ export function ChoicePills<V extends string>(props: GroupBase<V> & Single<V> & 
             <label
               key={o.value}
               className={cx(
-                "flex min-h-11 cursor-pointer items-center justify-center rounded-control border px-1 py-1 text-center text-help leading-tight transition-colors",
+                "flex min-h-11 cursor-pointer items-center justify-center rounded-control border px-1 py-1 text-center leading-tight transition-colors",
+                // 13px on phones under 400px so "Short-Term" fits four to a row.
+                "text-[0.8125rem] min-[400px]:text-help",
                 lastRowSpan(i, options.length, columns),
                 checked
                   ? "border-olive bg-olive font-semibold text-white"
@@ -198,16 +201,32 @@ export function ChoicePills<V extends string>(props: GroupBase<V> & Single<V> & 
   );
 }
 
-const spanClass: Record<number, string> = { 2: "col-span-2", 3: "col-span-3", 4: "col-span-4" };
+const spanClass: Record<number, string> = { 1: "col-span-1", 2: "col-span-2", 3: "col-span-3", 4: "col-span-4" };
+const wideSpanClass: Record<number, string> = {
+  1: "min-[360px]:col-span-1",
+  2: "min-[360px]:col-span-2",
+  4: "min-[360px]:col-span-4",
+};
+
+function span(index: number, count: number, columns: number): number {
+  const rest = count % columns;
+  if (rest === 0 || index < count - rest || columns % rest !== 0) return 1;
+  return columns / rest;
+}
 
 /**
  * A short last row stretches to the full width, as in the mockups
- * ("7 hours | 8 hours", "5+ spaces", "Custom").
+ * ("7 hours | 8 hours", "5+ spaces", "Custom"). Four-column pills are two
+ * columns under 360px, so both layouts get their own span.
  */
 function lastRowSpan(index: number, count: number, columns: number): string | undefined {
-  const rest = count % columns;
-  if (rest === 0 || index < count - rest || columns % rest !== 0) return undefined;
-  return spanClass[columns / rest];
+  if (columns !== 4) {
+    const s = span(index, count, columns);
+    return s > 1 ? spanClass[s] : undefined;
+  }
+  const narrow = span(index, count, 2);
+  const wide = span(index, count, 4);
+  return [narrow > 1 && spanClass[narrow], (wide > 1 || narrow > 1) && wideSpanClass[wide]].filter(Boolean).join(" ") || undefined;
 }
 
 /** Wraps at spaces ("Ongoing / Care") but never inside a hyphenated word ("One-Time"). */

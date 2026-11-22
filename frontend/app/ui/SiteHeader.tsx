@@ -11,12 +11,14 @@ import { DemoBadge } from "./Notice";
 
 /** Text wordmark. Stand-in until the official logo SVG is supplied. */
 function Wordmark() {
+  // The link's accessible name comes from this visible text (WCAG 2.5.3), plus "home".
   return (
     <span className="block">
-      <span className="block font-serif text-[1.875rem] leading-none tracking-[0.1em] text-olive">FIDURA</span>
+      <span className="block font-serif text-[1.875rem] leading-none tracking-[0.1em] text-olive">FIDURA</span>{" "}
       <span className="mt-1 block text-[0.5625rem] leading-none font-medium tracking-[0.2em] text-charcoal uppercase">
         Concierge and Care Group
       </span>
+      <span className="sr-only">, home</span>
     </span>
   );
 }
@@ -58,7 +60,7 @@ export function SiteHeader() {
   return (
     <header className="relative z-20 border-b border-border bg-ivory">
       <div className="mx-auto flex max-w-[480px] items-center justify-between gap-2 px-4 py-3">
-        <Link to="/" aria-label="Fidura Concierge and Care Group, home" className="py-1">
+        <Link to="/" className="py-1">
           <Wordmark />
         </Link>
         <div className="flex items-center gap-1">

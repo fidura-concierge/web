@@ -110,7 +110,7 @@ function CarePackagesCard({ catalog }: { catalog: Catalog }) {
           className="inline-flex min-h-11 items-center gap-1.5 text-help font-semibold text-olive"
         >
           {open ? "Hide Care Packages" : "View Care Packages"}
-          <ArrowRight aria-hidden className={cx("size-4 transition-transform", open && "rotate-90")} />
+          <ArrowRight aria-hidden className={cx("size-4", open && "rotate-90")} />
         </button>
       </div>
       <div id={panelId} hidden={!open} className="mt-2 space-y-3">
