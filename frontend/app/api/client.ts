@@ -3,7 +3,12 @@ import createClient from "openapi-fetch";
 import type { components, paths } from "./schema";
 
 /** Typed client for the Go backend. Same origin: `/api` is proxied in dev and prod. */
-export const api = createClient<paths>({ baseUrl: "/api" });
+export const api = createClient<paths>({
+  // Absolute so Request() also works outside a browser document (tests).
+  baseUrl: typeof window === "undefined" ? "/api" : `${window.location.origin}/api`,
+  // Look fetch up per call so tests can stub it.
+  fetch: (request) => globalThis.fetch(request),
+});
 
 export type Schemas = components["schemas"];
 export type Catalog = Schemas["Catalog"];
