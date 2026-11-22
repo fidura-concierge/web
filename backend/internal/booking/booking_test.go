@@ -72,7 +72,10 @@ func TestDetailsValidate(t *testing.T) {
 }
 
 func TestStatusFor(t *testing.T) {
-	if StatusFor(catalog.Cleaning) != Confirmed || StatusFor(catalog.HomeCare) != RequestReceived {
+	if StatusFor(catalog.Cleaning, false) != Confirmed || StatusFor(catalog.HomeCare, false) != RequestReceived {
 		t.Error("cleaning should confirm; home care should be a request")
+	}
+	if StatusFor(catalog.Concierge, true) != RequestReceived {
+		t.Error("anything needing review should be a request")
 	}
 }

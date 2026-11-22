@@ -142,6 +142,99 @@ func (e CleaningType) Valid() bool {
 	}
 }
 
+// Defines values for ConciergeAnswersService.
+const (
+	ConciergeAnswersServiceConcierge ConciergeAnswersService = "concierge"
+)
+
+// Valid indicates whether the value is a known member of the ConciergeAnswersService enum.
+func (e ConciergeAnswersService) Valid() bool {
+	switch e {
+	case ConciergeAnswersServiceConcierge:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConciergeFrequency.
+const (
+	ConciergeFrequencyBiweekly ConciergeFrequency = "biweekly"
+	ConciergeFrequencyCustom   ConciergeFrequency = "custom"
+	ConciergeFrequencyOneTime  ConciergeFrequency = "one-time"
+	ConciergeFrequencyWeekly   ConciergeFrequency = "weekly"
+)
+
+// Valid indicates whether the value is a known member of the ConciergeFrequency enum.
+func (e ConciergeFrequency) Valid() bool {
+	switch e {
+	case ConciergeFrequencyBiweekly:
+		return true
+	case ConciergeFrequencyCustom:
+		return true
+	case ConciergeFrequencyOneTime:
+		return true
+	case ConciergeFrequencyWeekly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConciergeTask.
+const (
+	ConciergeTaskErrandsPersonal             ConciergeTask = "errands-personal"
+	ConciergeTaskGiftPurchasing              ConciergeTask = "gift-purchasing"
+	ConciergeTaskGroceryStocking             ConciergeTask = "grocery-stocking"
+	ConciergeTaskOtherSpecialRequest         ConciergeTask = "other-special-request"
+	ConciergeTaskPreArrivalPreparation       ConciergeTask = "pre-arrival-preparation"
+	ConciergeTaskTechnologyAssistance        ConciergeTask = "technology-assistance"
+	ConciergeTaskTransportationAccompaniment ConciergeTask = "transportation-accompaniment"
+	ConciergeTaskTravelPlanning              ConciergeTask = "travel-planning"
+	ConciergeTaskVendorScheduling            ConciergeTask = "vendor-scheduling"
+)
+
+// Valid indicates whether the value is a known member of the ConciergeTask enum.
+func (e ConciergeTask) Valid() bool {
+	switch e {
+	case ConciergeTaskErrandsPersonal:
+		return true
+	case ConciergeTaskGiftPurchasing:
+		return true
+	case ConciergeTaskGroceryStocking:
+		return true
+	case ConciergeTaskOtherSpecialRequest:
+		return true
+	case ConciergeTaskPreArrivalPreparation:
+		return true
+	case ConciergeTaskTechnologyAssistance:
+		return true
+	case ConciergeTaskTransportationAccompaniment:
+		return true
+	case ConciergeTaskTravelPlanning:
+		return true
+	case ConciergeTaskVendorScheduling:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeOrganizationAnswersService.
+const (
+	HomeOrganizationAnswersServiceHomeOrganization HomeOrganizationAnswersService = "home-organization"
+)
+
+// Valid indicates whether the value is a known member of the HomeOrganizationAnswersService enum.
+func (e HomeOrganizationAnswersService) Valid() bool {
+	switch e {
+	case HomeOrganizationAnswersServiceHomeOrganization:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeType.
 const (
 	HomeTypeApartment HomeType = "apartment"
@@ -160,6 +253,132 @@ func (e HomeType) Valid() bool {
 	case HomeTypeHouse:
 		return true
 	case HomeTypeTownhouse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HouseholdFrequency.
+const (
+	HouseholdFrequencyBiweekly HouseholdFrequency = "biweekly"
+	HouseholdFrequencyCustom   HouseholdFrequency = "custom"
+	HouseholdFrequencyMonthly  HouseholdFrequency = "monthly"
+	HouseholdFrequencyOneTime  HouseholdFrequency = "one-time"
+	HouseholdFrequencyWeekly   HouseholdFrequency = "weekly"
+)
+
+// Valid indicates whether the value is a known member of the HouseholdFrequency enum.
+func (e HouseholdFrequency) Valid() bool {
+	switch e {
+	case HouseholdFrequencyBiweekly:
+		return true
+	case HouseholdFrequencyCustom:
+		return true
+	case HouseholdFrequencyMonthly:
+		return true
+	case HouseholdFrequencyOneTime:
+		return true
+	case HouseholdFrequencyWeekly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HouseholdManagementAnswersService.
+const (
+	HouseholdManagementAnswersServiceHouseholdManagement HouseholdManagementAnswersService = "household-management"
+)
+
+// Valid indicates whether the value is a known member of the HouseholdManagementAnswersService enum.
+func (e HouseholdManagementAnswersService) Valid() bool {
+	switch e {
+	case HouseholdManagementAnswersServiceHouseholdManagement:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HouseholdTask.
+const (
+	HouseholdTaskGeneralAssistance      HouseholdTask = "general-assistance"
+	HouseholdTaskGroceryErrands         HouseholdTask = "grocery-errands"
+	HouseholdTaskLaundryLinen           HouseholdTask = "laundry-linen"
+	HouseholdTaskMealPreparation        HouseholdTask = "meal-preparation"
+	HouseholdTaskSchedulingCoordination HouseholdTask = "scheduling-coordination"
+	HouseholdTaskVendorMaintenance      HouseholdTask = "vendor-maintenance"
+)
+
+// Valid indicates whether the value is a known member of the HouseholdTask enum.
+func (e HouseholdTask) Valid() bool {
+	switch e {
+	case HouseholdTaskGeneralAssistance:
+		return true
+	case HouseholdTaskGroceryErrands:
+		return true
+	case HouseholdTaskLaundryLinen:
+		return true
+	case HouseholdTaskMealPreparation:
+		return true
+	case HouseholdTaskSchedulingCoordination:
+		return true
+	case HouseholdTaskVendorMaintenance:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrganizationArea.
+const (
+	OrganizationAreaBedrooms         OrganizationArea = "bedrooms"
+	OrganizationAreaClosetsWardrobes OrganizationArea = "closets-wardrobes"
+	OrganizationAreaEntireHome       OrganizationArea = "entire-home"
+	OrganizationAreaGarageStorage    OrganizationArea = "garage-storage"
+	OrganizationAreaHomeOffice       OrganizationArea = "home-office"
+	OrganizationAreaKidsRooms        OrganizationArea = "kids-rooms"
+	OrganizationAreaKitchenPantry    OrganizationArea = "kitchen-pantry"
+	OrganizationAreaLivingSpaces     OrganizationArea = "living-spaces"
+)
+
+// Valid indicates whether the value is a known member of the OrganizationArea enum.
+func (e OrganizationArea) Valid() bool {
+	switch e {
+	case OrganizationAreaBedrooms:
+		return true
+	case OrganizationAreaClosetsWardrobes:
+		return true
+	case OrganizationAreaEntireHome:
+		return true
+	case OrganizationAreaGarageStorage:
+		return true
+	case OrganizationAreaHomeOffice:
+		return true
+	case OrganizationAreaKidsRooms:
+		return true
+	case OrganizationAreaKitchenPantry:
+		return true
+	case OrganizationAreaLivingSpaces:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrganizationExtra.
+const (
+	OrganizationExtraDonationDisposal   OrganizationExtra = "donation-disposal"
+	OrganizationExtraOrganizingProducts OrganizationExtra = "organizing-products"
+)
+
+// Valid indicates whether the value is a known member of the OrganizationExtra enum.
+func (e OrganizationExtra) Valid() bool {
+	switch e {
+	case OrganizationExtraDonationDisposal:
+		return true
+	case OrganizationExtraOrganizingProducts:
 		return true
 	default:
 		return false
@@ -250,6 +469,30 @@ func (e ServiceSlug) Valid() bool {
 	case ServiceSlugHomeWatch:
 		return true
 	case ServiceSlugHouseholdManagement:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TimeOfDay.
+const (
+	TimeOfDayAfternoon TimeOfDay = "afternoon"
+	TimeOfDayEvening   TimeOfDay = "evening"
+	TimeOfDayFlexible  TimeOfDay = "flexible"
+	TimeOfDayMorning   TimeOfDay = "morning"
+)
+
+// Valid indicates whether the value is a known member of the TimeOfDay enum.
+func (e TimeOfDay) Valid() bool {
+	switch e {
+	case TimeOfDayAfternoon:
+		return true
+	case TimeOfDayEvening:
+		return true
+	case TimeOfDayFlexible:
+		return true
+	case TimeOfDayMorning:
 		return true
 	default:
 		return false
@@ -347,7 +590,8 @@ type BookingStatus string
 
 // Catalog defines model for Catalog.
 type Catalog struct {
-	Cleaning CleaningCatalog `json:"cleaning"`
+	Cleaning  CleaningCatalog `json:"cleaning"`
+	Concierge HourlyCatalog   `json:"concierge"`
 
 	// ContactPhone Fidura's phone number in E.164 form. Omitted until one is configured; the UI hides call links without it.
 	//
@@ -355,7 +599,9 @@ type Catalog struct {
 	ContactPhone *string `json:"contactPhone,omitempty"`
 
 	// Demo True while prices and availability are demo data.
-	Demo bool `json:"demo"`
+	Demo                bool          `json:"demo"`
+	HomeOrganization    HourlyCatalog `json:"homeOrganization"`
+	HouseholdManagement HourlyCatalog `json:"householdManagement"`
 
 	// ServiceState Two-letter state of the service area; every address must be in it.
 	//
@@ -412,6 +658,28 @@ type CleaningFrequency string
 // CleaningType defines model for CleaningType.
 type CleaningType string
 
+// ConciergeAnswers defines model for ConciergeAnswers.
+type ConciergeAnswers struct {
+	Frequency ConciergeFrequency      `json:"frequency"`
+	Hours     int                     `json:"hours"`
+	Notes     *string                 `json:"notes,omitempty"`
+	Service   ConciergeAnswersService `json:"service"`
+	Tasks     []ConciergeTask         `json:"tasks"`
+	TimeOfDay TimeOfDay               `json:"timeOfDay"`
+
+	// Zip Example: 92067
+	Zip Zip `json:"zip"`
+}
+
+// ConciergeAnswersService defines model for ConciergeAnswers.Service.
+type ConciergeAnswersService string
+
+// ConciergeFrequency defines model for ConciergeFrequency.
+type ConciergeFrequency string
+
+// ConciergeTask defines model for ConciergeTask.
+type ConciergeTask string
+
 // Consent defines model for Consent.
 type Consent struct {
 	// PaymentAuthorization Authorized saving and charging the payment method per the terms.
@@ -440,8 +708,69 @@ type FieldError struct {
 	Message string `json:"message"`
 }
 
+// HomeOrganizationAnswers defines model for HomeOrganizationAnswers.
+type HomeOrganizationAnswers struct {
+	AdditionalServices []OrganizationExtra `json:"additionalServices"`
+	Areas              []OrganizationArea  `json:"areas"`
+
+	// Hours One of the catalog's hourOptions.
+	Hours   int                            `json:"hours"`
+	Service HomeOrganizationAnswersService `json:"service"`
+
+	// Spaces Number of spaces; 5 means five or more.
+	Spaces int `json:"spaces"`
+
+	// Zip Example: 92067
+	Zip Zip `json:"zip"`
+}
+
+// HomeOrganizationAnswersService defines model for HomeOrganizationAnswers.Service.
+type HomeOrganizationAnswersService string
+
 // HomeType defines model for HomeType.
 type HomeType string
+
+// HourlyCatalog defines model for HourlyCatalog.
+type HourlyCatalog struct {
+	// HourOptions Bookable visit lengths in hours, ascending.
+	HourOptions  []int `json:"hourOptions"`
+	MinimumHours int   `json:"minimumHours"`
+}
+
+// HouseholdFrequency defines model for HouseholdFrequency.
+type HouseholdFrequency string
+
+// HouseholdManagementAnswers defines model for HouseholdManagementAnswers.
+type HouseholdManagementAnswers struct {
+	// Adults 6 means six or more.
+	Adults int `json:"adults"`
+
+	// Children Children under 18; 6 means six or more.
+	Children  int                               `json:"children"`
+	Frequency HouseholdFrequency                `json:"frequency"`
+	Hours     int                               `json:"hours"`
+	Notes     *string                           `json:"notes,omitempty"`
+	Pets      PetCount                          `json:"pets"`
+	Service   HouseholdManagementAnswersService `json:"service"`
+
+	// Tasks Priorities for the visit; they don't change the hourly rate.
+	Tasks []HouseholdTask `json:"tasks"`
+
+	// Zip Example: 92067
+	Zip Zip `json:"zip"`
+}
+
+// HouseholdManagementAnswersService defines model for HouseholdManagementAnswers.Service.
+type HouseholdManagementAnswersService string
+
+// HouseholdTask defines model for HouseholdTask.
+type HouseholdTask string
+
+// OrganizationArea defines model for OrganizationArea.
+type OrganizationArea string
+
+// OrganizationExtra defines model for OrganizationExtra.
+type OrganizationExtra string
 
 // PaymentTiming defines model for PaymentTiming.
 type PaymentTiming string
@@ -519,6 +848,9 @@ type Slot struct {
 	Start     time.Time `json:"start"`
 }
 
+// TimeOfDay defines model for TimeOfDay.
+type TimeOfDay string
+
 // Zip Example: 92067
 type Zip = string
 
@@ -583,6 +915,108 @@ func (t *ServiceAnswers) MergeCleaningAnswers(v CleaningAnswers) error {
 	return err
 }
 
+// AsHomeOrganizationAnswers returns the union data inside the ServiceAnswers as a HomeOrganizationAnswers
+func (t ServiceAnswers) AsHomeOrganizationAnswers() (HomeOrganizationAnswers, error) {
+	var body HomeOrganizationAnswers
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromHomeOrganizationAnswers overwrites any union data inside the ServiceAnswers as the provided HomeOrganizationAnswers
+func (t *ServiceAnswers) FromHomeOrganizationAnswers(v HomeOrganizationAnswers) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"service":"home-organization"}`))
+	t.union = b
+	return err
+}
+
+// MergeHomeOrganizationAnswers performs a merge with any union data inside the ServiceAnswers, using the provided HomeOrganizationAnswers
+func (t *ServiceAnswers) MergeHomeOrganizationAnswers(v HomeOrganizationAnswers) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"service":"home-organization"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsHouseholdManagementAnswers returns the union data inside the ServiceAnswers as a HouseholdManagementAnswers
+func (t ServiceAnswers) AsHouseholdManagementAnswers() (HouseholdManagementAnswers, error) {
+	var body HouseholdManagementAnswers
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromHouseholdManagementAnswers overwrites any union data inside the ServiceAnswers as the provided HouseholdManagementAnswers
+func (t *ServiceAnswers) FromHouseholdManagementAnswers(v HouseholdManagementAnswers) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"service":"household-management"}`))
+	t.union = b
+	return err
+}
+
+// MergeHouseholdManagementAnswers performs a merge with any union data inside the ServiceAnswers, using the provided HouseholdManagementAnswers
+func (t *ServiceAnswers) MergeHouseholdManagementAnswers(v HouseholdManagementAnswers) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"service":"household-management"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConciergeAnswers returns the union data inside the ServiceAnswers as a ConciergeAnswers
+func (t ServiceAnswers) AsConciergeAnswers() (ConciergeAnswers, error) {
+	var body ConciergeAnswers
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConciergeAnswers overwrites any union data inside the ServiceAnswers as the provided ConciergeAnswers
+func (t *ServiceAnswers) FromConciergeAnswers(v ConciergeAnswers) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"service":"concierge"}`))
+	t.union = b
+	return err
+}
+
+// MergeConciergeAnswers performs a merge with any union data inside the ServiceAnswers, using the provided ConciergeAnswers
+func (t *ServiceAnswers) MergeConciergeAnswers(v ConciergeAnswers) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"service":"concierge"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t ServiceAnswers) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"service"`
@@ -599,6 +1033,12 @@ func (t ServiceAnswers) ValueByDiscriminator() (any, error) {
 	switch discriminator {
 	case "cleaning":
 		return t.AsCleaningAnswers()
+	case "concierge":
+		return t.AsConciergeAnswers()
+	case "home-organization":
+		return t.AsHomeOrganizationAnswers()
+	case "household-management":
+		return t.AsHouseholdManagementAnswers()
 	default:
 		return nil, errors.New("unknown discriminator value: " + discriminator)
 	}

@@ -53,14 +53,23 @@ services:
       addOns: { inside-oven: 35, inside-refrigerator: 35, interior-windows: 45 }
       hourlyEquivalent: 85
 
+  # Hourly services: price = hourlyRate × hours + visitFee. Areas and tasks
+  # never change the rate. The first hourOption is the minimum.
   home-organization:
     bookable: true
     capacityPerSlot: 2
     estimateRange: { low: 0.92, high: 1.05 }
+    hourlyRate: 95
+    visitFee: 25
+    hourOptions: [3, 4, 5, 6, 7, 8]
   household-management:
     bookable: true
     capacityPerSlot: 2
     estimateRange: { low: 0.91, high: 1.045 }
+    hourlyRate: 65
+    visitFee: 25
+    # Mockup minimum is 3 hours; earlier policy may differ (open decision D05).
+    hourOptions: [3, 4, 5, 6, 7, 8]
   home-care:
     bookable: true
     capacityPerSlot: 2
@@ -73,3 +82,7 @@ services:
     bookable: true
     capacityPerSlot: 2
     estimateRange: { low: 0.92, high: 1.03 }
+    hourlyRate: 80
+    visitFee: 25
+    # Final minimum commitment is an open decision (D12).
+    hourOptions: [1, 2, 3, 4, 5, 6]

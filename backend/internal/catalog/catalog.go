@@ -93,11 +93,11 @@ func (a *Availability) Closed(d time.Weekday) bool { return a.closed[d] }
 // Services holds per-service configuration.
 type Services struct {
 	Cleaning            CleaningConfig `yaml:"cleaning"`
-	HomeOrganization    Service        `yaml:"home-organization"`
-	HouseholdManagement Service        `yaml:"household-management"`
+	HomeOrganization    HourlyConfig   `yaml:"home-organization"`
+	HouseholdManagement HourlyConfig   `yaml:"household-management"`
 	HomeCare            Service        `yaml:"home-care"`
 	HomeWatch           Service        `yaml:"home-watch"`
-	Concierge           Service        `yaml:"concierge"`
+	Concierge           HourlyConfig   `yaml:"concierge"`
 }
 
 // Service is configuration shared by every service.
@@ -121,15 +121,15 @@ func (s *Services) Get(slug Slug) (Service, bool) {
 	case Cleaning:
 		return s.Cleaning.Service, true
 	case HomeOrganization:
-		return s.HomeOrganization, true
+		return s.HomeOrganization.Service, true
 	case HouseholdManagement:
-		return s.HouseholdManagement, true
+		return s.HouseholdManagement.Service, true
 	case HomeCare:
 		return s.HomeCare, true
 	case HomeWatch:
 		return s.HomeWatch, true
 	case Concierge:
-		return s.Concierge, true
+		return s.Concierge.Service, true
 	}
 	return Service{}, false
 }
@@ -219,6 +219,9 @@ func (c *Catalog) validate() error {
 		errs = append(errs, svc.validate("services."+string(slug))...)
 	}
 	errs = append(errs, c.Services.Cleaning.validate()...)
+	errs = append(errs, c.Services.HomeOrganization.validate("services.home-organization")...)
+	errs = append(errs, c.Services.HouseholdManagement.validate("services.household-management")...)
+	errs = append(errs, c.Services.Concierge.validate("services.concierge")...)
 
 	return errors.Join(errs...)
 }

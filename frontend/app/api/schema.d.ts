@@ -132,6 +132,14 @@ export interface components {
             contactPhone?: string;
             services: components["schemas"]["ServiceInfo"][];
             cleaning: components["schemas"]["CleaningCatalog"];
+            homeOrganization: components["schemas"]["HourlyCatalog"];
+            householdManagement: components["schemas"]["HourlyCatalog"];
+            concierge: components["schemas"]["HourlyCatalog"];
+        };
+        HourlyCatalog: {
+            /** @description Bookable visit lengths in hours, ascending. */
+            hourOptions: number[];
+            minimumHours: number;
         };
         CleaningCatalog: {
             /** @description Whether the Optional Add-Ons section is offered (open decision D01). */
@@ -148,7 +156,7 @@ export interface components {
             bookable: boolean;
         };
         /** @description One service's questionnaire answers, discriminated by `service`. */
-        ServiceAnswers: components["schemas"]["CleaningAnswers"];
+        ServiceAnswers: components["schemas"]["CleaningAnswers"] | components["schemas"]["HomeOrganizationAnswers"] | components["schemas"]["HouseholdManagementAnswers"] | components["schemas"]["ConciergeAnswers"];
         CleaningAnswers: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -170,6 +178,65 @@ export interface components {
             /** @description Must be empty when the catalog has add-ons disabled. */
             addOns: components["schemas"]["CleaningAddOn"][];
         };
+        HomeOrganizationAnswers: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            service: "home-organization";
+            areas: components["schemas"]["OrganizationArea"][];
+            /** @description Number of spaces; 5 means five or more. */
+            spaces: number;
+            /** @description One of the catalog's hourOptions. */
+            hours: number;
+            additionalServices: components["schemas"]["OrganizationExtra"][];
+            zip: components["schemas"]["Zip"];
+        };
+        /** @enum {string} */
+        OrganizationArea: "closets-wardrobes" | "kitchen-pantry" | "bedrooms" | "living-spaces" | "garage-storage" | "home-office" | "kids-rooms" | "entire-home";
+        /** @enum {string} */
+        OrganizationExtra: "donation-disposal" | "organizing-products";
+        HouseholdManagementAnswers: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            service: "household-management";
+            /** @description Priorities for the visit; they don't change the hourly rate. */
+            tasks: components["schemas"]["HouseholdTask"][];
+            frequency: components["schemas"]["HouseholdFrequency"];
+            hours: number;
+            /** @description 6 means six or more. */
+            adults: number;
+            /** @description Children under 18; 6 means six or more. */
+            children: number;
+            pets: components["schemas"]["PetCount"];
+            zip: components["schemas"]["Zip"];
+            notes?: string;
+        };
+        /** @enum {string} */
+        HouseholdTask: "laundry-linen" | "grocery-errands" | "meal-preparation" | "scheduling-coordination" | "vendor-maintenance" | "general-assistance";
+        /** @enum {string} */
+        HouseholdFrequency: "one-time" | "weekly" | "biweekly" | "monthly" | "custom";
+        ConciergeAnswers: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            service: "concierge";
+            tasks: components["schemas"]["ConciergeTask"][];
+            frequency: components["schemas"]["ConciergeFrequency"];
+            hours: number;
+            zip: components["schemas"]["Zip"];
+            timeOfDay: components["schemas"]["TimeOfDay"];
+            notes?: string;
+        };
+        /** @enum {string} */
+        ConciergeTask: "grocery-stocking" | "errands-personal" | "gift-purchasing" | "vendor-scheduling" | "travel-planning" | "pre-arrival-preparation" | "transportation-accompaniment" | "technology-assistance" | "other-special-request";
+        /** @enum {string} */
+        ConciergeFrequency: "one-time" | "weekly" | "biweekly" | "custom";
+        /** @enum {string} */
+        TimeOfDay: "morning" | "afternoon" | "evening" | "flexible";
         /** @enum {string} */
         CleaningType: "standard" | "deep" | "move-in-out" | "post-construction";
         /** @enum {string} */

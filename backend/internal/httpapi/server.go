@@ -67,9 +67,16 @@ func (s *Server) GetCatalog(_ context.Context, _ GetCatalogRequestObject) (GetCa
 			AddOnsEnabled:             cleaning.AddOnsEnabled,
 			RotatingDeepPerVisitCents: int64(cleaning.Pricing.RotatingDeepPerVisit) * 100,
 		},
+		HomeOrganization:    hourlyCatalog(s.catalog.Services.HomeOrganization),
+		HouseholdManagement: hourlyCatalog(s.catalog.Services.HouseholdManagement),
+		Concierge:           hourlyCatalog(s.catalog.Services.Concierge),
 	}
 	if phone := s.catalog.Contact.Phone; phone != "" {
 		resp.ContactPhone = &phone
 	}
 	return resp, nil
+}
+
+func hourlyCatalog(h catalog.HourlyConfig) HourlyCatalog {
+	return HourlyCatalog{HourOptions: h.HourOptions, MinimumHours: h.MinimumHours()}
 }

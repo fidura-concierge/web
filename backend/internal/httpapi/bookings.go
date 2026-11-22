@@ -82,7 +82,7 @@ func (s *Server) CreateBooking(ctx context.Context, req CreateBookingRequestObje
 	}
 	nb := store.NewBooking{
 		Service:          string(p.slug),
-		Status:           booking.StatusFor(p.slug),
+		Status:           booking.StatusFor(p.slug, p.review),
 		Answers:          answers,
 		Quote:            mustJSON(quote),
 		AppointmentStart: slot.Start,

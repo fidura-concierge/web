@@ -23,15 +23,14 @@ const (
 )
 
 // StatusFor decides whether a booking is confirmed straight away or recorded
-// as a request that Fidura must review first.
-func StatusFor(slug catalog.Slug) string {
-	switch slug {
-	case catalog.HomeCare:
-		// Care needs an assessment and caregiver match before anything is confirmed.
+// as a request that Fidura must review first. review is set by the service's
+// own rules (e.g. a Concierge special request).
+func StatusFor(slug catalog.Slug, review bool) string {
+	if review || slug == catalog.HomeCare {
+		// Home Care always needs an assessment and caregiver match first.
 		return RequestReceived
-	default:
-		return Confirmed
 	}
+	return Confirmed
 }
 
 // Contact is the customer's contact details.
