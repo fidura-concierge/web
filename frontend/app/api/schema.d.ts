@@ -319,6 +319,8 @@ export interface components {
             dueTodayCents: number;
             /** @description Estimated length of one visit. */
             durationMinutes: number;
+            /** @description The amount is a starting price ("from $675/month"); the final price follows a review. */
+            startingAt?: boolean;
         };
         /**
          * @description estimate — indicative range (questionnaire) or an amount that actual time may change; final — fixed price; preliminary — subject to an assessment.

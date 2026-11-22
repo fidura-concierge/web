@@ -24,6 +24,7 @@ func HomeWatch(h services.HomeWatch, cfg catalog.HomeWatchConfig) Quote {
 			Timing:          InAdvance,
 			DueTodayCents:   amount,
 			DurationMinutes: cfg.VisitMinutes,
+			StartingAt:      plan.StartingAt,
 		}
 	}
 	q := Quote{

@@ -37,7 +37,7 @@ func TestHomeWatch(t *testing.T) {
 	}
 
 	ongoing.OngoingPlan = "estate"
-	if q := HomeWatch(ongoing, cfg); q.CheckoutKind != Estimate || q.AmountCents != 67500 {
+	if q := HomeWatch(ongoing, cfg); q.CheckoutKind != Estimate || q.AmountCents != 67500 || !q.StartingAt {
 		t.Errorf("estate (from-price) = %+v", q)
 	}
 }

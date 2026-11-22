@@ -46,6 +46,8 @@ type Quote struct {
 	// DueTodayCents is charged at booking.
 	DueTodayCents   int64
 	DurationMinutes int
+	// StartingAt marks a "from" price that a review may raise.
+	StartingAt bool
 }
 
 // roundTo5 rounds cents to the nearest $5.

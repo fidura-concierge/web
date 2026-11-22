@@ -1036,6 +1036,9 @@ type Quote struct {
 	PaymentTiming PaymentTiming `json:"paymentTiming"`
 	Period        BillingPeriod `json:"period"`
 	Range         *PriceRange   `json:"range,omitempty"`
+
+	// StartingAt The amount is a starting price ("from $675/month"); the final price follows a review.
+	StartingAt *bool `json:"startingAt,omitempty"`
 }
 
 // QuoteKind estimate — indicative range (questionnaire) or an amount that actual time may change; final — fixed price; preliminary — subject to an assessment.

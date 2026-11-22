@@ -128,6 +128,9 @@ func quoteToAPI(q pricing.Quote, withSlot bool) Quote {
 		DueTodayCents:   q.DueTodayCents,
 		DurationMinutes: q.DurationMinutes,
 	}
+	if q.StartingAt {
+		out.StartingAt = &q.StartingAt
+	}
 	if withSlot {
 		amount := q.AmountCents
 		out.Kind = QuoteKind(q.CheckoutKind)
