@@ -65,7 +65,7 @@ services:
     depends_on:
       - backend
 
-  # Browser automation (screenshots now, e2e tests later). Not started by
+  # Browser automation (e2e tests and screenshots). Not started by
   # `make up`; used through `make shot` / `make e2e`.
   playwright:
     image: mcr.microsoft.com/playwright:v1.65.1-noble

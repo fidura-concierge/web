@@ -63,12 +63,16 @@ test-frontend: ## Typecheck (and unit tests) in the frontend container
 	$(COMPOSE) run --rm --no-deps frontend bun run check
 
 # ---- end-to-end ---------------------------------------------------------------
+# Installs the e2e dependencies on first use, then runs the given command.
+PLAYWRIGHT = $(COMPOSE) --profile tools run --rm
+PW_SETUP = [ -d node_modules ] || npm ci --no-audit --no-fund; mkdir -p shots &&
+
 e2e: ## Playwright flows at phone size against the dev stack (screenshots in e2e/shots/)
-	$(COMPOSE) --profile tools run --rm playwright sh -c '[ -d node_modules ] || npm ci --no-audit --no-fund; mkdir -p shots && npx playwright test $(args)'
+	$(PLAYWRIGHT) playwright sh -c '$(PW_SETUP) npx playwright test $(args)'
 
 # ---- screenshots -------------------------------------------------------------
 shot: ## Phone-size screenshot: make shot p=/services/cleaning o=cleaning [click='button[aria-label=Menu]'] [full=0]
-	$(COMPOSE) --profile tools run --rm -e CLICK="$(click)" -e FULL="$(full)" playwright sh -c '[ -d node_modules ] || npm ci --no-audit --no-fund; mkdir -p shots && node shot.mjs "$(or $(p),/)" "shots/$(or $(o),shot).png"'
+	$(PLAYWRIGHT) -e CLICK="$(click)" -e FULL="$(full)" playwright sh -c '$(PW_SETUP) node shot.mjs "$(or $(p),/)" "shots/$(or $(o),shot).png"'
 
 # ---- production-like stack ---------------------------------------------------
 prod-up: ## Build + run production images (http://localhost:8000)
