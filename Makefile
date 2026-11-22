@@ -10,7 +10,7 @@ COMPOSE_PROD := docker compose -f compose.prod.yaml
 
 .DEFAULT_GOAL := help
 .PHONY: help up down restart logs ps build sh-backend sh-frontend psql \
-        gen gen-go gen-ts test test-backend test-frontend prod-up prod-down clean
+        gen gen-go gen-ts test test-backend test-frontend shot prod-up prod-down clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) \
@@ -61,6 +61,10 @@ test-backend: ## gofmt + go vet + go test in the backend container
 
 test-frontend: ## Typecheck (and unit tests) in the frontend container
 	$(COMPOSE) run --rm --no-deps frontend bun run check
+
+# ---- screenshots -------------------------------------------------------------
+shot: ## Phone-size full-page screenshot: make shot p=/dev/ui o=gallery
+	$(COMPOSE) --profile tools run --rm playwright sh -c '[ -d node_modules ] || npm ci --no-audit --no-fund; mkdir -p shots && node shot.mjs "$(or $(p),/)" "shots/$(or $(o),shot).png"'
 
 # ---- production-like stack ---------------------------------------------------
 prod-up: ## Build + run production images (http://localhost:8000)

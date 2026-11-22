@@ -62,6 +62,22 @@ services:
     depends_on:
       - backend
 
+  # Browser automation (screenshots now, e2e tests later). Not started by
+  # `make up`; used through `make shot` / `make e2e`.
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    profiles: ["tools"]
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /e2e
+    environment:
+      HOME: /tmp
+      BASE_URL: http://frontend:5173
+    volumes:
+      - ./e2e:/e2e
+    ipc: host
+    depends_on:
+      - frontend
+
 volumes:
   pgdata:
   gomod:
