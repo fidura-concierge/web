@@ -259,6 +259,117 @@ func (e HomeType) Valid() bool {
 	}
 }
 
+// Defines values for HomeWatchAnswersService.
+const (
+	HomeWatchAnswersServiceHomeWatch HomeWatchAnswersService = "home-watch"
+)
+
+// Valid indicates whether the value is a known member of the HomeWatchAnswersService enum.
+func (e HomeWatchAnswersService) Valid() bool {
+	switch e {
+	case HomeWatchAnswersServiceHomeWatch:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeWatchPlan.
+const (
+	HomeWatchPlanComplete  HomeWatchPlan = "complete"
+	HomeWatchPlanEssential HomeWatchPlan = "essential"
+	HomeWatchPlanEstate    HomeWatchPlan = "estate"
+	HomeWatchPlanSignature HomeWatchPlan = "signature"
+)
+
+// Valid indicates whether the value is a known member of the HomeWatchPlan enum.
+func (e HomeWatchPlan) Valid() bool {
+	switch e {
+	case HomeWatchPlanComplete:
+		return true
+	case HomeWatchPlanEssential:
+		return true
+	case HomeWatchPlanEstate:
+		return true
+	case HomeWatchPlanSignature:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeWatchPlanKind.
+const (
+	HomeWatchPlanKindOneTime HomeWatchPlanKind = "one-time"
+	HomeWatchPlanKindOngoing HomeWatchPlanKind = "ongoing"
+)
+
+// Valid indicates whether the value is a known member of the HomeWatchPlanKind enum.
+func (e HomeWatchPlanKind) Valid() bool {
+	switch e {
+	case HomeWatchPlanKindOneTime:
+		return true
+	case HomeWatchPlanKindOngoing:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeWatchRequest.
+const (
+	HomeWatchRequestMailPackages        HomeWatchRequest = "mail-packages"
+	HomeWatchRequestOtherSpecialRequest HomeWatchRequest = "other-special-request"
+	HomeWatchRequestPhotoDocumentation  HomeWatchRequest = "photo-documentation"
+	HomeWatchRequestPlantCheck          HomeWatchRequest = "plant-check"
+	HomeWatchRequestPoolSpaCheck        HomeWatchRequest = "pool-spa-check"
+	HomeWatchRequestVendorAccess        HomeWatchRequest = "vendor-access"
+)
+
+// Valid indicates whether the value is a known member of the HomeWatchRequest enum.
+func (e HomeWatchRequest) Valid() bool {
+	switch e {
+	case HomeWatchRequestMailPackages:
+		return true
+	case HomeWatchRequestOtherSpecialRequest:
+		return true
+	case HomeWatchRequestPhotoDocumentation:
+		return true
+	case HomeWatchRequestPlantCheck:
+		return true
+	case HomeWatchRequestPoolSpaCheck:
+		return true
+	case HomeWatchRequestVendorAccess:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeWatchVisitType.
+const (
+	HomeWatchVisitTypePostDeparture HomeWatchVisitType = "post-departure"
+	HomeWatchVisitTypePostStorm     HomeWatchVisitType = "post-storm"
+	HomeWatchVisitTypePreArrival    HomeWatchVisitType = "pre-arrival"
+	HomeWatchVisitTypeRoutine       HomeWatchVisitType = "routine"
+)
+
+// Valid indicates whether the value is a known member of the HomeWatchVisitType enum.
+func (e HomeWatchVisitType) Valid() bool {
+	switch e {
+	case HomeWatchVisitTypePostDeparture:
+		return true
+	case HomeWatchVisitTypePostStorm:
+		return true
+	case HomeWatchVisitTypePreArrival:
+		return true
+	case HomeWatchVisitTypeRoutine:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HouseholdFrequency.
 const (
 	HouseholdFrequencyBiweekly HouseholdFrequency = "biweekly"
@@ -424,6 +535,30 @@ func (e PetCount) Valid() bool {
 	}
 }
 
+// Defines values for PropertyType.
+const (
+	PropertyTypeCondo          PropertyType = "condo"
+	PropertyTypeEstateProperty PropertyType = "estate-property"
+	PropertyTypeSingleFamily   PropertyType = "single-family"
+	PropertyTypeTownhouse      PropertyType = "townhouse"
+)
+
+// Valid indicates whether the value is a known member of the PropertyType enum.
+func (e PropertyType) Valid() bool {
+	switch e {
+	case PropertyTypeCondo:
+		return true
+	case PropertyTypeEstateProperty:
+		return true
+	case PropertyTypeSingleFamily:
+		return true
+	case PropertyTypeTownhouse:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for QuoteKind.
 const (
 	QuoteKindEstimate    QuoteKind = "estimate"
@@ -469,6 +604,36 @@ func (e ServiceSlug) Valid() bool {
 	case ServiceSlugHomeWatch:
 		return true
 	case ServiceSlugHouseholdManagement:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SquareFootageRange.
+const (
+	SquareFootageRangeN15002500 SquareFootageRange = "1500-2500"
+	SquareFootageRangeN25003000 SquareFootageRange = "2500-3000"
+	SquareFootageRangeN30004000 SquareFootageRange = "3000-4000"
+	SquareFootageRangeN40006000 SquareFootageRange = "4000-6000"
+	SquareFootageRangeOver6000  SquareFootageRange = "over-6000"
+	SquareFootageRangeUnder1500 SquareFootageRange = "under-1500"
+)
+
+// Valid indicates whether the value is a known member of the SquareFootageRange enum.
+func (e SquareFootageRange) Valid() bool {
+	switch e {
+	case SquareFootageRangeN15002500:
+		return true
+	case SquareFootageRangeN25003000:
+		return true
+	case SquareFootageRangeN30004000:
+		return true
+	case SquareFootageRangeN40006000:
+		return true
+	case SquareFootageRangeOver6000:
+		return true
+	case SquareFootageRangeUnder1500:
 		return true
 	default:
 		return false
@@ -599,9 +764,10 @@ type Catalog struct {
 	ContactPhone *string `json:"contactPhone,omitempty"`
 
 	// Demo True while prices and availability are demo data.
-	Demo                bool          `json:"demo"`
-	HomeOrganization    HourlyCatalog `json:"homeOrganization"`
-	HouseholdManagement HourlyCatalog `json:"householdManagement"`
+	Demo                bool             `json:"demo"`
+	HomeOrganization    HourlyCatalog    `json:"homeOrganization"`
+	HomeWatch           HomeWatchCatalog `json:"homeWatch"`
+	HouseholdManagement HourlyCatalog    `json:"householdManagement"`
 
 	// ServiceState Two-letter state of the service area; every address must be in it.
 	//
@@ -730,6 +896,61 @@ type HomeOrganizationAnswersService string
 // HomeType defines model for HomeType.
 type HomeType string
 
+// HomeWatchAnswers defines model for HomeWatchAnswers.
+type HomeWatchAnswers struct {
+	// AdditionalRequests One-Time only; must be empty for an Ongoing Plan.
+	AdditionalRequests []HomeWatchRequest `json:"additionalRequests"`
+	Notes              *string            `json:"notes,omitempty"`
+	OngoingPlan        *HomeWatchPlan     `json:"ongoingPlan,omitempty"`
+
+	// Plan The toggle reads "One-Time" / "Ongoing Plan" (never "Monthly").
+	Plan         HomeWatchPlanKind       `json:"plan"`
+	PropertyType PropertyType            `json:"propertyType"`
+	Service      HomeWatchAnswersService `json:"service"`
+
+	// SpecialRequests One-Time only.
+	SpecialRequests *string            `json:"specialRequests,omitempty"`
+	SquareFootage   SquareFootageRange `json:"squareFootage"`
+	VisitType       HomeWatchVisitType `json:"visitType"`
+
+	// Zip Example: 92067
+	Zip Zip `json:"zip"`
+}
+
+// HomeWatchAnswersService defines model for HomeWatchAnswers.Service.
+type HomeWatchAnswersService string
+
+// HomeWatchCatalog defines model for HomeWatchCatalog.
+type HomeWatchCatalog struct {
+	// Plans Ongoing plans. Names are approved; prices are demo values; inclusions aren't published yet.
+	Plans []HomeWatchPlanInfo `json:"plans"`
+}
+
+// HomeWatchPlan defines model for HomeWatchPlan.
+type HomeWatchPlan string
+
+// HomeWatchPlanInfo defines model for HomeWatchPlanInfo.
+type HomeWatchPlanInfo struct {
+	Id                HomeWatchPlan `json:"id"`
+	MonthlyPriceCents int64         `json:"monthlyPriceCents"`
+	Name              string        `json:"name"`
+
+	// RequiresReview Fidura reviews the request before confirming (custom plans).
+	RequiresReview bool `json:"requiresReview"`
+
+	// StartingAt The price is a starting point ("from $675/month").
+	StartingAt bool `json:"startingAt"`
+}
+
+// HomeWatchPlanKind The toggle reads "One-Time" / "Ongoing Plan" (never "Monthly").
+type HomeWatchPlanKind string
+
+// HomeWatchRequest defines model for HomeWatchRequest.
+type HomeWatchRequest string
+
+// HomeWatchVisitType defines model for HomeWatchVisitType.
+type HomeWatchVisitType string
+
 // HourlyCatalog defines model for HourlyCatalog.
 type HourlyCatalog struct {
 	// HourOptions Bookable visit lengths in hours, ascending.
@@ -798,6 +1019,9 @@ type Problem struct {
 	Type        *string       `json:"type,omitempty"`
 }
 
+// PropertyType defines model for PropertyType.
+type PropertyType string
+
 // Quote defines model for Quote.
 type Quote struct {
 	// AmountCents Present when the request had a slot.
@@ -847,6 +1071,9 @@ type Slot struct {
 	End       time.Time `json:"end"`
 	Start     time.Time `json:"start"`
 }
+
+// SquareFootageRange defines model for SquareFootageRange.
+type SquareFootageRange string
 
 // TimeOfDay defines model for TimeOfDay.
 type TimeOfDay string
@@ -1017,6 +1244,40 @@ func (t *ServiceAnswers) MergeConciergeAnswers(v ConciergeAnswers) error {
 	return err
 }
 
+// AsHomeWatchAnswers returns the union data inside the ServiceAnswers as a HomeWatchAnswers
+func (t ServiceAnswers) AsHomeWatchAnswers() (HomeWatchAnswers, error) {
+	var body HomeWatchAnswers
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromHomeWatchAnswers overwrites any union data inside the ServiceAnswers as the provided HomeWatchAnswers
+func (t *ServiceAnswers) FromHomeWatchAnswers(v HomeWatchAnswers) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"service":"home-watch"}`))
+	t.union = b
+	return err
+}
+
+// MergeHomeWatchAnswers performs a merge with any union data inside the ServiceAnswers, using the provided HomeWatchAnswers
+func (t *ServiceAnswers) MergeHomeWatchAnswers(v HomeWatchAnswers) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"service":"home-watch"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t ServiceAnswers) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"service"`
@@ -1037,6 +1298,8 @@ func (t ServiceAnswers) ValueByDiscriminator() (any, error) {
 		return t.AsConciergeAnswers()
 	case "home-organization":
 		return t.AsHomeOrganizationAnswers()
+	case "home-watch":
+		return t.AsHomeWatchAnswers()
 	case "household-management":
 		return t.AsHouseholdManagementAnswers()
 	default:

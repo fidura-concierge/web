@@ -73,6 +73,20 @@ func (s *Server) priceAnswers(a ServiceAnswers) (priced, error) {
 		cfg := svcs.Concierge
 		slug, zip, vErr, review = catalog.Concierge, c.ZIP, c.Validate(cfg.AllowsHours), c.NeedsReview()
 		price = func() pricing.Quote { return pricing.Hourly(c.Hours, c.Frequency == services.FrequencyOneTime, cfg) }
+	case catalog.HomeWatch:
+		wa, err := a.AsHomeWatchAnswers()
+		if err != nil {
+			return priced{}, BadRequest("answers: " + err.Error())
+		}
+		h := homeWatchFromAPI(wa)
+		cfg := svcs.HomeWatch
+		validPlan := func(id string) bool { _, ok := cfg.Plan(id); return ok }
+		slug, zip, vErr = catalog.HomeWatch, h.ZIP, h.Validate(validPlan)
+		if plan, ok := cfg.Plan(h.OngoingPlan); ok && h.Plan == services.HomeWatchOngoing {
+			review = plan.RequiresReview
+		}
+		review = review || h.HasSpecialRequest()
+		price = func() pricing.Quote { return pricing.HomeWatch(h, cfg) }
 	default:
 		return priced{}, Invalid([]FieldError{{Field: "answers.service", Message: "This service can't be priced online yet."}})
 	}
@@ -178,6 +192,23 @@ func conciergeFromAPI(a ConciergeAnswers) services.Concierge {
 		TimeOfDay: string(a.TimeOfDay),
 		Notes:     deref(a.Notes),
 	}
+}
+
+func homeWatchFromAPI(a HomeWatchAnswers) services.HomeWatch {
+	h := services.HomeWatch{
+		VisitType:          string(a.VisitType),
+		Plan:               string(a.Plan),
+		PropertyType:       string(a.PropertyType),
+		SquareFootage:      string(a.SquareFootage),
+		ZIP:                a.Zip,
+		AdditionalRequests: strs(a.AdditionalRequests),
+		SpecialRequests:    deref(a.SpecialRequests),
+		Notes:              deref(a.Notes),
+	}
+	if a.OngoingPlan != nil {
+		h.OngoingPlan = string(*a.OngoingPlan)
+	}
+	return h
 }
 
 // strs converts a slice of string-based enum values.

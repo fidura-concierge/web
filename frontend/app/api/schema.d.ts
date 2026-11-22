@@ -135,6 +135,21 @@ export interface components {
             homeOrganization: components["schemas"]["HourlyCatalog"];
             householdManagement: components["schemas"]["HourlyCatalog"];
             concierge: components["schemas"]["HourlyCatalog"];
+            homeWatch: components["schemas"]["HomeWatchCatalog"];
+        };
+        HomeWatchCatalog: {
+            /** @description Ongoing plans. Names are approved; prices are demo values; inclusions aren't published yet. */
+            plans: components["schemas"]["HomeWatchPlanInfo"][];
+        };
+        HomeWatchPlanInfo: {
+            id: components["schemas"]["HomeWatchPlan"];
+            name: string;
+            /** Format: int64 */
+            monthlyPriceCents: number;
+            /** @description The price is a starting point ("from $675/month"). */
+            startingAt: boolean;
+            /** @description Fidura reviews the request before confirming (custom plans). */
+            requiresReview: boolean;
         };
         HourlyCatalog: {
             /** @description Bookable visit lengths in hours, ascending. */
@@ -156,7 +171,7 @@ export interface components {
             bookable: boolean;
         };
         /** @description One service's questionnaire answers, discriminated by `service`. */
-        ServiceAnswers: components["schemas"]["CleaningAnswers"] | components["schemas"]["HomeOrganizationAnswers"] | components["schemas"]["HouseholdManagementAnswers"] | components["schemas"]["ConciergeAnswers"];
+        ServiceAnswers: components["schemas"]["CleaningAnswers"] | components["schemas"]["HomeOrganizationAnswers"] | components["schemas"]["HouseholdManagementAnswers"] | components["schemas"]["ConciergeAnswers"] | components["schemas"]["HomeWatchAnswers"];
         CleaningAnswers: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -237,6 +252,39 @@ export interface components {
         ConciergeFrequency: "one-time" | "weekly" | "biweekly" | "custom";
         /** @enum {string} */
         TimeOfDay: "morning" | "afternoon" | "evening" | "flexible";
+        HomeWatchAnswers: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            service: "home-watch";
+            visitType: components["schemas"]["HomeWatchVisitType"];
+            plan: components["schemas"]["HomeWatchPlanKind"];
+            ongoingPlan?: components["schemas"]["HomeWatchPlan"];
+            propertyType: components["schemas"]["PropertyType"];
+            squareFootage: components["schemas"]["SquareFootageRange"];
+            zip: components["schemas"]["Zip"];
+            /** @description One-Time only; must be empty for an Ongoing Plan. */
+            additionalRequests: components["schemas"]["HomeWatchRequest"][];
+            /** @description One-Time only. */
+            specialRequests?: string;
+            notes?: string;
+        };
+        /** @enum {string} */
+        HomeWatchVisitType: "routine" | "pre-arrival" | "post-departure" | "post-storm";
+        /**
+         * @description The toggle reads "One-Time" / "Ongoing Plan" (never "Monthly").
+         * @enum {string}
+         */
+        HomeWatchPlanKind: "one-time" | "ongoing";
+        /** @enum {string} */
+        HomeWatchPlan: "essential" | "complete" | "signature" | "estate";
+        /** @enum {string} */
+        PropertyType: "single-family" | "townhouse" | "condo" | "estate-property";
+        /** @enum {string} */
+        SquareFootageRange: "under-1500" | "1500-2500" | "2500-3000" | "3000-4000" | "4000-6000" | "over-6000";
+        /** @enum {string} */
+        HomeWatchRequest: "mail-packages" | "vendor-access" | "photo-documentation" | "plant-check" | "pool-spa-check" | "other-special-request";
         /** @enum {string} */
         CleaningType: "standard" | "deep" | "move-in-out" | "post-construction";
         /** @enum {string} */

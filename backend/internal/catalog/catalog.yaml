@@ -78,6 +78,16 @@ services:
     bookable: true
     capacityPerSlot: 3
     estimateRange: { low: 0.85, high: 1.1 }
+    # Standalone one-time visit prices. Not the $85 "additional visit" rate (D09).
+    oneTime: { routine: 100, pre-arrival: 100, post-departure: 100, post-storm: 125 }
+    visitMinutes: 60
+    # Plan names were agreed earlier; prices are historical notes, unverified (D10).
+    # Inclusions aren't published until approved content exists.
+    plans:
+      - { id: essential, name: Essential, monthly: 139 }
+      - { id: complete, name: Complete, monthly: 229 }
+      - { id: signature, name: Signature, monthly: 369 }
+      - { id: estate, name: Estate, monthly: 675, startingAt: true, requiresReview: true }
   concierge:
     bookable: true
     capacityPerSlot: 2

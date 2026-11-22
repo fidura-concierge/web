@@ -200,7 +200,7 @@ components:
 
     Catalog:
       type: object
-      required: [demo, timezone, serviceState, services, cleaning, homeOrganization, householdManagement, concierge]
+      required: [demo, timezone, serviceState, services, cleaning, homeOrganization, householdManagement, concierge, homeWatch]
       properties:
         demo:
           type: boolean
@@ -231,6 +231,36 @@ components:
           $ref: "#/components/schemas/HourlyCatalog"
         concierge:
           $ref: "#/components/schemas/HourlyCatalog"
+        homeWatch:
+          $ref: "#/components/schemas/HomeWatchCatalog"
+
+    HomeWatchCatalog:
+      type: object
+      required: [plans]
+      properties:
+        plans:
+          type: array
+          description: Ongoing plans. Names are approved; prices are demo values; inclusions aren't published yet.
+          items:
+            $ref: "#/components/schemas/HomeWatchPlanInfo"
+
+    HomeWatchPlanInfo:
+      type: object
+      required: [id, name, monthlyPriceCents, startingAt, requiresReview]
+      properties:
+        id:
+          $ref: "#/components/schemas/HomeWatchPlan"
+        name:
+          type: string
+        monthlyPriceCents:
+          type: integer
+          format: int64
+        startingAt:
+          type: boolean
+          description: The price is a starting point ("from $675/month").
+        requiresReview:
+          type: boolean
+          description: Fidura reviews the request before confirming (custom plans).
 
     HourlyCatalog:
       type: object
@@ -274,6 +304,7 @@ components:
         - $ref: "#/components/schemas/HomeOrganizationAnswers"
         - $ref: "#/components/schemas/HouseholdManagementAnswers"
         - $ref: "#/components/schemas/ConciergeAnswers"
+        - $ref: "#/components/schemas/HomeWatchAnswers"
       discriminator:
         propertyName: service
         mapping:
@@ -281,6 +312,7 @@ components:
           home-organization: "#/components/schemas/HomeOrganizationAnswers"
           household-management: "#/components/schemas/HouseholdManagementAnswers"
           concierge: "#/components/schemas/ConciergeAnswers"
+          home-watch: "#/components/schemas/HomeWatchAnswers"
 
     CleaningAnswers:
       type: object
@@ -464,6 +496,59 @@ components:
     TimeOfDay:
       type: string
       enum: [morning, afternoon, evening, flexible]
+
+    HomeWatchAnswers:
+      type: object
+      required: [service, visitType, plan, propertyType, squareFootage, zip, additionalRequests]
+      properties:
+        service:
+          type: string
+          enum: [home-watch]
+        visitType:
+          $ref: "#/components/schemas/HomeWatchVisitType"
+        plan:
+          $ref: "#/components/schemas/HomeWatchPlanKind"
+        ongoingPlan:
+          $ref: "#/components/schemas/HomeWatchPlan"
+        propertyType:
+          $ref: "#/components/schemas/PropertyType"
+        squareFootage:
+          $ref: "#/components/schemas/SquareFootageRange"
+        zip:
+          $ref: "#/components/schemas/Zip"
+        additionalRequests:
+          type: array
+          uniqueItems: true
+          description: One-Time only; must be empty for an Ongoing Plan.
+          items:
+            $ref: "#/components/schemas/HomeWatchRequest"
+        specialRequests:
+          type: string
+          maxLength: 1000
+          description: One-Time only.
+        notes:
+          type: string
+          maxLength: 1000
+
+    HomeWatchVisitType:
+      type: string
+      enum: [routine, pre-arrival, post-departure, post-storm]
+    HomeWatchPlanKind:
+      type: string
+      description: The toggle reads "One-Time" / "Ongoing Plan" (never "Monthly").
+      enum: [one-time, ongoing]
+    HomeWatchPlan:
+      type: string
+      enum: [essential, complete, signature, estate]
+    PropertyType:
+      type: string
+      enum: [single-family, townhouse, condo, estate-property]
+    SquareFootageRange:
+      type: string
+      enum: [under-1500, 1500-2500, 2500-3000, 3000-4000, 4000-6000, over-6000]
+    HomeWatchRequest:
+      type: string
+      enum: [mail-packages, vendor-access, photo-documentation, plant-check, pool-spa-check, other-special-request]
 
     CleaningType:
       type: string

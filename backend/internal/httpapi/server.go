@@ -70,6 +70,7 @@ func (s *Server) GetCatalog(_ context.Context, _ GetCatalogRequestObject) (GetCa
 		HomeOrganization:    hourlyCatalog(s.catalog.Services.HomeOrganization),
 		HouseholdManagement: hourlyCatalog(s.catalog.Services.HouseholdManagement),
 		Concierge:           hourlyCatalog(s.catalog.Services.Concierge),
+		HomeWatch:           homeWatchCatalog(s.catalog.Services.HomeWatch),
 	}
 	if phone := s.catalog.Contact.Phone; phone != "" {
 		resp.ContactPhone = &phone
@@ -79,4 +80,18 @@ func (s *Server) GetCatalog(_ context.Context, _ GetCatalogRequestObject) (GetCa
 
 func hourlyCatalog(h catalog.HourlyConfig) HourlyCatalog {
 	return HourlyCatalog{HourOptions: h.HourOptions, MinimumHours: h.MinimumHours()}
+}
+
+func homeWatchCatalog(h catalog.HomeWatchConfig) HomeWatchCatalog {
+	plans := make([]HomeWatchPlanInfo, len(h.Plans))
+	for i, p := range h.Plans {
+		plans[i] = HomeWatchPlanInfo{
+			Id:                HomeWatchPlan(p.ID),
+			Name:              p.Name,
+			MonthlyPriceCents: int64(p.Monthly) * 100,
+			StartingAt:        p.StartingAt,
+			RequiresReview:    p.RequiresReview,
+		}
+	}
+	return HomeWatchCatalog{Plans: plans}
 }
