@@ -1,8 +1,9 @@
 # Fidura service catalog — DEMO VALUES for the PoC.
 #
-# Prices, minimums and plan details here are placeholders tuned to match the
-# design mockups. They are not approved business rates; replace them before
-# any real use. Unknown keys are rejected at startup.
+# Prices, minimums and plan details here are placeholders tuned so the design
+# mockups' sample answers produce the mockups' numbers. They are not approved
+# business rates; replace them before any real use. Unknown keys are rejected
+# at startup. Dollar amounts are whole dollars.
 
 timezone: America/Los_Angeles
 
@@ -14,16 +15,60 @@ serviceArea:
   # Demo: San Diego County ZIP codes.
   zipPrefixes: ["919", "920", "921"]
 
+availability:
+  # Daily arrival windows (local time).
+  windows:
+    - { start: "09:00", end: "12:00" }
+    - { start: "12:00", end: "15:00" }
+    - { start: "15:00", end: "18:00" }
+  leadTimeHours: 24
+  horizonDays: 60
+  closedWeekdays: [sunday]
+
 services:
   cleaning:
     bookable: true
+    capacityPerSlot: 2
+    # Questionnaire range = price × these factors (rounded to $5).
+    estimateRange: { low: 0.85, high: 1.02 }
+    # Mockup shows Optional Add-Ons; an earlier decision removed them (D01).
+    addOnsEnabled: true
+    pricing:
+      # The home the base prices describe.
+      reference: { squareFeet: 2000, bedrooms: 3, fullBathrooms: 2 }
+      base:
+        standard: 250
+        deep: 400
+        move-in-out: 450
+        post-construction: 550
+      perHundredSqFt: 6
+      perBedroom: 12
+      perFullBathroom: 18
+      perHalfBathroom: 9
+      perExtraLevel: 10
+      pets: { none: 0, one: 10, multiple: 20 }
+      frequencyDiscount: { one-time: 0, weekly: 0.15, biweekly: 0.10, monthly: 0.05 }
+      rotatingDeepPerVisit: 25
+      addOns: { inside-oven: 35, inside-refrigerator: 35, interior-windows: 45 }
+      hourlyEquivalent: 85
+
   home-organization:
     bookable: true
+    capacityPerSlot: 2
+    estimateRange: { low: 0.92, high: 1.05 }
   household-management:
     bookable: true
+    capacityPerSlot: 2
+    estimateRange: { low: 0.91, high: 1.045 }
   home-care:
     bookable: true
+    capacityPerSlot: 2
+    estimateRange: { low: 0.91, high: 1.08 }
   home-watch:
     bookable: true
+    capacityPerSlot: 3
+    estimateRange: { low: 0.85, high: 1.1 }
   concierge:
     bookable: true
+    capacityPerSlot: 2
+    estimateRange: { low: 0.92, high: 1.03 }

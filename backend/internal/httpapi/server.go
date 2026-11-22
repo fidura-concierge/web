@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"fidura/backend/internal/availability"
 	"fidura/backend/internal/catalog"
 )
 
@@ -11,13 +12,14 @@ import (
 type Server struct {
 	catalog *catalog.Catalog
 	demo    bool
+	planner *availability.Planner
 }
 
 var _ StrictServerInterface = (*Server)(nil)
 
 // NewServer builds the API server.
-func NewServer(cat *catalog.Catalog, demo bool) *Server {
-	return &Server{catalog: cat, demo: demo}
+func NewServer(cat *catalog.Catalog, demo bool, planner *availability.Planner) *Server {
+	return &Server{catalog: cat, demo: demo, planner: planner}
 }
 
 // Handler returns the full HTTP handler: /healthz, the API under /api, and the
@@ -54,10 +56,15 @@ func (s *Server) GetCatalog(_ context.Context, _ GetCatalogRequestObject) (GetCa
 		cfg, _ := s.catalog.Services.Get(slug)
 		services = append(services, ServiceInfo{Slug: ServiceSlug(slug), Bookable: cfg.Bookable})
 	}
+	cleaning := s.catalog.Services.Cleaning
 	resp := GetCatalog200JSONResponse{
 		Demo:     s.demo,
 		Timezone: s.catalog.Timezone,
 		Services: services,
+		Cleaning: CleaningCatalog{
+			AddOnsEnabled:             cleaning.AddOnsEnabled,
+			RotatingDeepPerVisitCents: int64(cleaning.Pricing.RotatingDeepPerVisit) * 100,
+		},
 	}
 	if phone := s.catalog.Contact.Phone; phone != "" {
 		resp.ContactPhone = &phone

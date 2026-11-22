@@ -13,6 +13,7 @@ import (
 	"time"
 	_ "time/tzdata" // the distroless image has no zoneinfo
 
+	"fidura/backend/internal/availability"
 	"fidura/backend/internal/catalog"
 	"fidura/backend/internal/config"
 	"fidura/backend/internal/httpapi"
@@ -57,7 +58,7 @@ func run(cfg config.Config) error {
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewServer(cat, cfg.Demo()).Handler(),
+		Handler:           httpapi.NewServer(cat, cfg.Demo(), availability.NewPlanner(cat, db)).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,

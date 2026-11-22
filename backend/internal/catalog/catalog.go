@@ -39,10 +39,11 @@ var Slugs = []Slug{Cleaning, HomeOrganization, HouseholdManagement, HomeCare, Ho
 
 // Catalog is the validated, in-memory catalog.
 type Catalog struct {
-	Timezone    string      `yaml:"timezone"`
-	Contact     Contact     `yaml:"contact"`
-	ServiceArea ServiceArea `yaml:"serviceArea"`
-	Services    Services    `yaml:"services"`
+	Timezone     string       `yaml:"timezone"`
+	Contact      Contact      `yaml:"contact"`
+	ServiceArea  ServiceArea  `yaml:"serviceArea"`
+	Availability Availability `yaml:"availability"`
+	Services     Services     `yaml:"services"`
 
 	location *time.Location
 }
@@ -59,26 +60,64 @@ type ServiceArea struct {
 	ZIPPrefixes []string `yaml:"zipPrefixes"`
 }
 
+// Availability describes when appointments can start.
+type Availability struct {
+	// Windows are daily arrival windows, local time, e.g. 09:00–12:00.
+	Windows []Window `yaml:"windows"`
+	// LeadTimeHours is the minimum notice before a window starts.
+	LeadTimeHours int `yaml:"leadTimeHours"`
+	// HorizonDays is how far ahead windows can be booked.
+	HorizonDays int `yaml:"horizonDays"`
+	// ClosedWeekdays lists days without appointments, e.g. ["sunday"].
+	ClosedWeekdays []string `yaml:"closedWeekdays"`
+
+	closed map[time.Weekday]bool
+}
+
+// Window is a daily arrival window in local "HH:MM" times.
+type Window struct {
+	Start string `yaml:"start"`
+	End   string `yaml:"end"`
+
+	startMin, endMin int
+}
+
+// Bounds returns the window's start and end as minutes after midnight.
+func (w Window) Bounds() (start, end int) { return w.startMin, w.endMin }
+
+// Closed reports whether no appointments are offered on a weekday.
+func (a *Availability) Closed(d time.Weekday) bool { return a.closed[d] }
+
 // Services holds per-service configuration.
 type Services struct {
-	Cleaning            Service `yaml:"cleaning"`
-	HomeOrganization    Service `yaml:"home-organization"`
-	HouseholdManagement Service `yaml:"household-management"`
-	HomeCare            Service `yaml:"home-care"`
-	HomeWatch           Service `yaml:"home-watch"`
-	Concierge           Service `yaml:"concierge"`
+	Cleaning            CleaningConfig `yaml:"cleaning"`
+	HomeOrganization    Service        `yaml:"home-organization"`
+	HouseholdManagement Service        `yaml:"household-management"`
+	HomeCare            Service        `yaml:"home-care"`
+	HomeWatch           Service        `yaml:"home-watch"`
+	Concierge           Service        `yaml:"concierge"`
 }
 
 // Service is configuration shared by every service.
 type Service struct {
 	Bookable bool `yaml:"bookable"`
+	// CapacityPerSlot is how many bookings one arrival window can take.
+	CapacityPerSlot int `yaml:"capacityPerSlot"`
+	// EstimateRange turns a price into the questionnaire's range.
+	EstimateRange Range `yaml:"estimateRange"`
+}
+
+// Range multipliers: low ≤ 1 ≤ high.
+type Range struct {
+	Low  float64 `yaml:"low"`
+	High float64 `yaml:"high"`
 }
 
 // Get returns the shared configuration of a service.
 func (s *Services) Get(slug Slug) (Service, bool) {
 	switch slug {
 	case Cleaning:
-		return s.Cleaning, true
+		return s.Cleaning.Service, true
 	case HomeOrganization:
 		return s.HomeOrganization, true
 	case HouseholdManagement:
@@ -113,6 +152,7 @@ var (
 	zipRE       = regexp.MustCompile(`^\d{5}$`)
 	zipPrefixRE = regexp.MustCompile(`^\d{1,5}$`)
 	e164RE      = regexp.MustCompile(`^\+[1-9]\d{6,14}$`)
+	hhmmRE      = regexp.MustCompile(`^([01]\d|2[0-3]):([0-5]\d)$`)
 )
 
 // Load reads the catalog from path, or the embedded catalog when path is "".
@@ -145,25 +185,100 @@ func Parse(data []byte) (*Catalog, error) {
 
 func (c *Catalog) validate() error {
 	var errs []error
+	add := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
 
 	loc, err := time.LoadLocation(c.Timezone)
 	if err != nil || c.Timezone == "" {
-		errs = append(errs, fmt.Errorf("timezone %q is not a valid IANA zone", c.Timezone))
+		add("timezone %q is not a valid IANA zone", c.Timezone)
 	}
 	c.location = loc
 
 	if c.Contact.Phone != "" && !e164RE.MatchString(c.Contact.Phone) {
-		errs = append(errs, fmt.Errorf("contact.phone %q must be E.164, e.g. +18585550100", c.Contact.Phone))
+		add("contact.phone %q must be E.164, e.g. +18585550100", c.Contact.Phone)
 	}
 
 	if len(c.ServiceArea.ZIPPrefixes) == 0 {
-		errs = append(errs, errors.New("serviceArea.zipPrefixes must not be empty"))
+		add("serviceArea.zipPrefixes must not be empty")
 	}
 	for _, p := range c.ServiceArea.ZIPPrefixes {
 		if !zipPrefixRE.MatchString(p) {
-			errs = append(errs, fmt.Errorf("serviceArea.zipPrefixes: %q is not 1-5 digits", p))
+			add("serviceArea.zipPrefixes: %q is not 1-5 digits", p)
 		}
 	}
 
+	errs = append(errs, c.Availability.validate()...)
+
+	for _, slug := range Slugs {
+		svc, _ := c.Services.Get(slug)
+		errs = append(errs, svc.validate("services."+string(slug))...)
+	}
+	errs = append(errs, c.Services.Cleaning.validate()...)
+
 	return errors.Join(errs...)
+}
+
+func (a *Availability) validate() []error {
+	var errs []error
+	if len(a.Windows) == 0 {
+		errs = append(errs, errors.New("availability.windows must not be empty"))
+	}
+	for i := range a.Windows {
+		w := &a.Windows[i]
+		s, okS := parseHHMM(w.Start)
+		e, okE := parseHHMM(w.End)
+		if !okS || !okE || e <= s {
+			errs = append(errs, fmt.Errorf("availability.windows[%d]: want HH:MM start before end, got %q-%q", i, w.Start, w.End))
+		}
+		w.startMin, w.endMin = s, e
+	}
+	if a.LeadTimeHours < 0 {
+		errs = append(errs, errors.New("availability.leadTimeHours must be ≥ 0"))
+	}
+	if a.HorizonDays < 1 {
+		errs = append(errs, errors.New("availability.horizonDays must be ≥ 1"))
+	}
+	a.closed = map[time.Weekday]bool{}
+	for _, name := range a.ClosedWeekdays {
+		d, ok := weekdays[strings.ToLower(name)]
+		if !ok {
+			errs = append(errs, fmt.Errorf("availability.closedWeekdays: unknown day %q", name))
+		}
+		a.closed[d] = true
+	}
+	return errs
+}
+
+func (s Service) validate(path string) []error {
+	var errs []error
+	if s.CapacityPerSlot < 1 {
+		errs = append(errs, fmt.Errorf("%s.capacityPerSlot must be ≥ 1", path))
+	}
+	if r := s.EstimateRange; !(r.Low > 0 && r.Low <= 1 && r.High >= 1) {
+		errs = append(errs, fmt.Errorf("%s.estimateRange: want 0 < low ≤ 1 ≤ high, got %v-%v", path, r.Low, r.High))
+	}
+	return errs
+}
+
+var weekdays = map[string]time.Weekday{
+	"sunday": time.Sunday, "monday": time.Monday, "tuesday": time.Tuesday, "wednesday": time.Wednesday,
+	"thursday": time.Thursday, "friday": time.Friday, "saturday": time.Saturday,
+}
+
+func parseHHMM(s string) (int, bool) {
+	m := hhmmRE.FindStringSubmatch(s)
+	if m == nil {
+		return 0, false
+	}
+	return (int(m[1][0]-'0')*10+int(m[1][1]-'0'))*60 + int(m[2][0]-'0')*10 + int(m[2][1]-'0'), true
+}
+
+// requireKeys reports keys missing from m.
+func requireKeys[V any](path string, m map[string]V, keys ...string) []error {
+	var errs []error
+	for _, k := range keys {
+		if _, ok := m[k]; !ok {
+			errs = append(errs, fmt.Errorf("%s: missing %q", path, k))
+		}
+	}
+	return errs
 }

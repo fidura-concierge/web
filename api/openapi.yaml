@@ -22,6 +22,69 @@ paths:
         default:
           $ref: "#/components/responses/Problem"
 
+  /quotes:
+    post:
+      operationId: createQuote
+      summary: Price a service. Without a slot → estimate range; with a slot → single amount.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteRequest"
+      responses:
+        "200":
+          description: The quote.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quote"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /availability:
+    get:
+      operationId: getAvailability
+      summary: Arrival windows per day for a service at a ZIP code.
+      parameters:
+        - name: service
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/ServiceSlug"
+        - name: zip
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9]{5}$"
+        - name: from
+          in: query
+          description: First day (in the service time zone). Defaults to today.
+          schema:
+            type: string
+            format: date
+        - name: days
+          in: query
+          description: Number of days to return (1-31, default 14).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 31
+      responses:
+        "200":
+          description: Days and their arrival windows.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Availability"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
 components:
   responses:
     Problem:
@@ -44,7 +107,7 @@ components:
 
     Catalog:
       type: object
-      required: [demo, timezone, services]
+      required: [demo, timezone, services, cleaning]
       properties:
         demo:
           type: boolean
@@ -63,6 +126,20 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ServiceInfo"
+        cleaning:
+          $ref: "#/components/schemas/CleaningCatalog"
+
+    CleaningCatalog:
+      type: object
+      required: [addOnsEnabled, rotatingDeepPerVisitCents]
+      properties:
+        addOnsEnabled:
+          type: boolean
+          description: Whether the Optional Add-Ons section is offered (open decision D01).
+        rotatingDeepPerVisitCents:
+          type: integer
+          format: int64
+          description: Extra cost per visit of Rotating Deep Cleaning.
 
     ServiceInfo:
       type: object
@@ -73,6 +150,189 @@ components:
         bookable:
           type: boolean
           description: Whether the service can be booked online right now.
+
+    # ---- Questionnaire answers ------------------------------------------------
+    ServiceAnswers:
+      description: One service's questionnaire answers, discriminated by `service`.
+      oneOf:
+        - $ref: "#/components/schemas/CleaningAnswers"
+      discriminator:
+        propertyName: service
+        mapping:
+          cleaning: "#/components/schemas/CleaningAnswers"
+
+    CleaningAnswers:
+      type: object
+      required:
+        - service
+        - cleaningType
+        - frequency
+        - squareFeet
+        - homeType
+        - bedrooms
+        - fullBathrooms
+        - halfBathrooms
+        - homeLevels
+        - pets
+        - zip
+        - rotatingDeepCleaning
+        - addOns
+      properties:
+        service:
+          type: string
+          enum: [cleaning]
+        cleaningType:
+          $ref: "#/components/schemas/CleaningType"
+        frequency:
+          $ref: "#/components/schemas/CleaningFrequency"
+        squareFeet:
+          type: integer
+          minimum: 300
+          maximum: 15000
+        homeType:
+          $ref: "#/components/schemas/HomeType"
+        bedrooms:
+          type: integer
+          minimum: 0
+          maximum: 10
+        fullBathrooms:
+          type: integer
+          minimum: 1
+          maximum: 10
+        halfBathrooms:
+          type: integer
+          minimum: 0
+          maximum: 5
+        homeLevels:
+          type: integer
+          minimum: 1
+          maximum: 5
+        pets:
+          $ref: "#/components/schemas/PetCount"
+        zip:
+          $ref: "#/components/schemas/Zip"
+        rotatingDeepCleaning:
+          type: boolean
+          description: Only allowed with Standard Cleaning on a Weekly or Biweekly plan.
+        addOns:
+          type: array
+          uniqueItems: true
+          description: Must be empty when the catalog has add-ons disabled.
+          items:
+            $ref: "#/components/schemas/CleaningAddOn"
+
+    CleaningType:
+      type: string
+      enum: [standard, deep, move-in-out, post-construction]
+    CleaningFrequency:
+      type: string
+      enum: [one-time, weekly, biweekly, monthly]
+    HomeType:
+      type: string
+      enum: [house, townhouse, condo, apartment]
+    PetCount:
+      type: string
+      enum: [none, one, multiple]
+    CleaningAddOn:
+      type: string
+      enum: [inside-oven, inside-refrigerator, interior-windows]
+    Zip:
+      type: string
+      pattern: "^[0-9]{5}$"
+      example: "92067"
+
+    # ---- Quotes -----------------------------------------------------------------
+    QuoteRequest:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          $ref: "#/components/schemas/ServiceAnswers"
+        slotStart:
+          type: string
+          format: date-time
+          description: Chosen arrival window start. When present the quote is a single amount.
+
+    Quote:
+      type: object
+      required: [kind, period, paymentTiming, dueTodayCents, durationMinutes]
+      properties:
+        kind:
+          $ref: "#/components/schemas/QuoteKind"
+        range:
+          $ref: "#/components/schemas/PriceRange"
+        amountCents:
+          type: integer
+          format: int64
+          description: Present when the request had a slot.
+        period:
+          $ref: "#/components/schemas/BillingPeriod"
+        paymentTiming:
+          $ref: "#/components/schemas/PaymentTiming"
+        dueTodayCents:
+          type: integer
+          format: int64
+        durationMinutes:
+          type: integer
+          description: Estimated length of one visit.
+
+    QuoteKind:
+      type: string
+      description: >-
+        estimate — indicative range (questionnaire) or an amount that actual
+        time may change; final — fixed price; preliminary — subject to an assessment.
+      enum: [estimate, final, preliminary]
+    PriceRange:
+      type: object
+      required: [lowCents, highCents]
+      properties:
+        lowCents:
+          type: integer
+          format: int64
+        highCents:
+          type: integer
+          format: int64
+    BillingPeriod:
+      type: string
+      enum: [per-visit, per-month, one-time]
+    PaymentTiming:
+      type: string
+      enum: [after-service, in-advance]
+
+    # ---- Availability -----------------------------------------------------------
+    Availability:
+      type: object
+      required: [timezone, days]
+      properties:
+        timezone:
+          type: string
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/AvailabilityDay"
+    AvailabilityDay:
+      type: object
+      required: [date, slots]
+      properties:
+        date:
+          type: string
+          format: date
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/Slot"
+    Slot:
+      type: object
+      required: [start, end, available]
+      properties:
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        available:
+          type: boolean
 
     Problem:
       type: object

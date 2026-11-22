@@ -8,11 +8,204 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for BillingPeriod.
+const (
+	BillingPeriodOneTime  BillingPeriod = "one-time"
+	BillingPeriodPerMonth BillingPeriod = "per-month"
+	BillingPeriodPerVisit BillingPeriod = "per-visit"
+)
+
+// Valid indicates whether the value is a known member of the BillingPeriod enum.
+func (e BillingPeriod) Valid() bool {
+	switch e {
+	case BillingPeriodOneTime:
+		return true
+	case BillingPeriodPerMonth:
+		return true
+	case BillingPeriodPerVisit:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CleaningAddOn.
+const (
+	CleaningAddOnInsideOven         CleaningAddOn = "inside-oven"
+	CleaningAddOnInsideRefrigerator CleaningAddOn = "inside-refrigerator"
+	CleaningAddOnInteriorWindows    CleaningAddOn = "interior-windows"
+)
+
+// Valid indicates whether the value is a known member of the CleaningAddOn enum.
+func (e CleaningAddOn) Valid() bool {
+	switch e {
+	case CleaningAddOnInsideOven:
+		return true
+	case CleaningAddOnInsideRefrigerator:
+		return true
+	case CleaningAddOnInteriorWindows:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CleaningAnswersService.
+const (
+	CleaningAnswersServiceCleaning CleaningAnswersService = "cleaning"
+)
+
+// Valid indicates whether the value is a known member of the CleaningAnswersService enum.
+func (e CleaningAnswersService) Valid() bool {
+	switch e {
+	case CleaningAnswersServiceCleaning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CleaningFrequency.
+const (
+	CleaningFrequencyBiweekly CleaningFrequency = "biweekly"
+	CleaningFrequencyMonthly  CleaningFrequency = "monthly"
+	CleaningFrequencyOneTime  CleaningFrequency = "one-time"
+	CleaningFrequencyWeekly   CleaningFrequency = "weekly"
+)
+
+// Valid indicates whether the value is a known member of the CleaningFrequency enum.
+func (e CleaningFrequency) Valid() bool {
+	switch e {
+	case CleaningFrequencyBiweekly:
+		return true
+	case CleaningFrequencyMonthly:
+		return true
+	case CleaningFrequencyOneTime:
+		return true
+	case CleaningFrequencyWeekly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CleaningType.
+const (
+	CleaningTypeDeep             CleaningType = "deep"
+	CleaningTypeMoveInOut        CleaningType = "move-in-out"
+	CleaningTypePostConstruction CleaningType = "post-construction"
+	CleaningTypeStandard         CleaningType = "standard"
+)
+
+// Valid indicates whether the value is a known member of the CleaningType enum.
+func (e CleaningType) Valid() bool {
+	switch e {
+	case CleaningTypeDeep:
+		return true
+	case CleaningTypeMoveInOut:
+		return true
+	case CleaningTypePostConstruction:
+		return true
+	case CleaningTypeStandard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeType.
+const (
+	HomeTypeApartment HomeType = "apartment"
+	HomeTypeCondo     HomeType = "condo"
+	HomeTypeHouse     HomeType = "house"
+	HomeTypeTownhouse HomeType = "townhouse"
+)
+
+// Valid indicates whether the value is a known member of the HomeType enum.
+func (e HomeType) Valid() bool {
+	switch e {
+	case HomeTypeApartment:
+		return true
+	case HomeTypeCondo:
+		return true
+	case HomeTypeHouse:
+		return true
+	case HomeTypeTownhouse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PaymentTiming.
+const (
+	PaymentTimingAfterService PaymentTiming = "after-service"
+	PaymentTimingInAdvance    PaymentTiming = "in-advance"
+)
+
+// Valid indicates whether the value is a known member of the PaymentTiming enum.
+func (e PaymentTiming) Valid() bool {
+	switch e {
+	case PaymentTimingAfterService:
+		return true
+	case PaymentTimingInAdvance:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PetCount.
+const (
+	PetCountMultiple PetCount = "multiple"
+	PetCountNone     PetCount = "none"
+	PetCountOne      PetCount = "one"
+)
+
+// Valid indicates whether the value is a known member of the PetCount enum.
+func (e PetCount) Valid() bool {
+	switch e {
+	case PetCountMultiple:
+		return true
+	case PetCountNone:
+		return true
+	case PetCountOne:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QuoteKind.
+const (
+	QuoteKindEstimate    QuoteKind = "estimate"
+	QuoteKindFinal       QuoteKind = "final"
+	QuoteKindPreliminary QuoteKind = "preliminary"
+)
+
+// Valid indicates whether the value is a known member of the QuoteKind enum.
+func (e QuoteKind) Valid() bool {
+	switch e {
+	case QuoteKindEstimate:
+		return true
+	case QuoteKindFinal:
+		return true
+	case QuoteKindPreliminary:
+		return true
+	default:
+		return false
+	}
+}
 
 // Defines values for ServiceSlug.
 const (
@@ -44,8 +237,25 @@ func (e ServiceSlug) Valid() bool {
 	}
 }
 
+// Availability defines model for Availability.
+type Availability struct {
+	Days     []AvailabilityDay `json:"days"`
+	Timezone string            `json:"timezone"`
+}
+
+// AvailabilityDay defines model for AvailabilityDay.
+type AvailabilityDay struct {
+	Date  openapi_types.Date `json:"date"`
+	Slots []Slot             `json:"slots"`
+}
+
+// BillingPeriod defines model for BillingPeriod.
+type BillingPeriod string
+
 // Catalog defines model for Catalog.
 type Catalog struct {
+	Cleaning CleaningCatalog `json:"cleaning"`
+
 	// ContactPhone Fidura's phone number in E.164 form. Omitted until one is configured; the UI hides call links without it.
 	//
 	// Example: +18585550100
@@ -61,11 +271,69 @@ type Catalog struct {
 	Timezone string `json:"timezone"`
 }
 
+// CleaningAddOn defines model for CleaningAddOn.
+type CleaningAddOn string
+
+// CleaningAnswers defines model for CleaningAnswers.
+type CleaningAnswers struct {
+	// AddOns Must be empty when the catalog has add-ons disabled.
+	AddOns        []CleaningAddOn   `json:"addOns"`
+	Bedrooms      int               `json:"bedrooms"`
+	CleaningType  CleaningType      `json:"cleaningType"`
+	Frequency     CleaningFrequency `json:"frequency"`
+	FullBathrooms int               `json:"fullBathrooms"`
+	HalfBathrooms int               `json:"halfBathrooms"`
+	HomeLevels    int               `json:"homeLevels"`
+	HomeType      HomeType          `json:"homeType"`
+	Pets          PetCount          `json:"pets"`
+
+	// RotatingDeepCleaning Only allowed with Standard Cleaning on a Weekly or Biweekly plan.
+	RotatingDeepCleaning bool                   `json:"rotatingDeepCleaning"`
+	Service              CleaningAnswersService `json:"service"`
+	SquareFeet           int                    `json:"squareFeet"`
+
+	// Zip Example: 92067
+	Zip Zip `json:"zip"`
+}
+
+// CleaningAnswersService defines model for CleaningAnswers.Service.
+type CleaningAnswersService string
+
+// CleaningCatalog defines model for CleaningCatalog.
+type CleaningCatalog struct {
+	// AddOnsEnabled Whether the Optional Add-Ons section is offered (open decision D01).
+	AddOnsEnabled bool `json:"addOnsEnabled"`
+
+	// RotatingDeepPerVisitCents Extra cost per visit of Rotating Deep Cleaning.
+	RotatingDeepPerVisitCents int64 `json:"rotatingDeepPerVisitCents"`
+}
+
+// CleaningFrequency defines model for CleaningFrequency.
+type CleaningFrequency string
+
+// CleaningType defines model for CleaningType.
+type CleaningType string
+
 // FieldError defines model for FieldError.
 type FieldError struct {
 	// Field Dotted path of the offending field, e.g. `answers.hours`.
 	Field   string `json:"field"`
 	Message string `json:"message"`
+}
+
+// HomeType defines model for HomeType.
+type HomeType string
+
+// PaymentTiming defines model for PaymentTiming.
+type PaymentTiming string
+
+// PetCount defines model for PetCount.
+type PetCount string
+
+// PriceRange defines model for PriceRange.
+type PriceRange struct {
+	HighCents int64 `json:"highCents"`
+	LowCents  int64 `json:"lowCents"`
 }
 
 // Problem defines model for Problem.
@@ -81,6 +349,39 @@ type Problem struct {
 	Type        *string       `json:"type,omitempty"`
 }
 
+// Quote defines model for Quote.
+type Quote struct {
+	// AmountCents Present when the request had a slot.
+	AmountCents   *int64 `json:"amountCents,omitempty"`
+	DueTodayCents int64  `json:"dueTodayCents"`
+
+	// DurationMinutes Estimated length of one visit.
+	DurationMinutes int `json:"durationMinutes"`
+
+	// Kind estimate — indicative range (questionnaire) or an amount that actual time may change; final — fixed price; preliminary — subject to an assessment.
+	Kind          QuoteKind     `json:"kind"`
+	PaymentTiming PaymentTiming `json:"paymentTiming"`
+	Period        BillingPeriod `json:"period"`
+	Range         *PriceRange   `json:"range,omitempty"`
+}
+
+// QuoteKind estimate — indicative range (questionnaire) or an amount that actual time may change; final — fixed price; preliminary — subject to an assessment.
+type QuoteKind string
+
+// QuoteRequest defines model for QuoteRequest.
+type QuoteRequest struct {
+	// Answers One service's questionnaire answers, discriminated by `service`.
+	Answers ServiceAnswers `json:"answers"`
+
+	// SlotStart Chosen arrival window start. When present the quote is a single amount.
+	SlotStart *time.Time `json:"slotStart,omitempty"`
+}
+
+// ServiceAnswers One service's questionnaire answers, discriminated by `service`.
+type ServiceAnswers struct {
+	union json.RawMessage
+}
+
 // ServiceInfo defines model for ServiceInfo.
 type ServiceInfo struct {
 	// Bookable Whether the service can be booked online right now.
@@ -91,11 +392,107 @@ type ServiceInfo struct {
 // ServiceSlug defines model for ServiceSlug.
 type ServiceSlug string
 
+// Slot defines model for Slot.
+type Slot struct {
+	Available bool      `json:"available"`
+	End       time.Time `json:"end"`
+	Start     time.Time `json:"start"`
+}
+
+// Zip Example: 92067
+type Zip = string
+
+// GetAvailabilityParams defines parameters for GetAvailability.
+type GetAvailabilityParams struct {
+	Service ServiceSlug `form:"service" json:"service"`
+	Zip     string      `form:"zip" json:"zip"`
+
+	// From First day (in the service time zone). Defaults to today.
+	From *openapi_types.Date `form:"from,omitempty" json:"from,omitempty"`
+
+	// Days Number of days to return (1-31, default 14).
+	Days *int `form:"days,omitempty" json:"days,omitempty"`
+}
+
+// CreateQuoteJSONRequestBody defines body for CreateQuote for application/json ContentType.
+type CreateQuoteJSONRequestBody = QuoteRequest
+
+// AsCleaningAnswers returns the union data inside the ServiceAnswers as a CleaningAnswers
+func (t ServiceAnswers) AsCleaningAnswers() (CleaningAnswers, error) {
+	var body CleaningAnswers
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCleaningAnswers overwrites any union data inside the ServiceAnswers as the provided CleaningAnswers
+func (t *ServiceAnswers) FromCleaningAnswers(v CleaningAnswers) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"service":"cleaning"}`))
+	t.union = b
+	return err
+}
+
+// MergeCleaningAnswers performs a merge with any union data inside the ServiceAnswers, using the provided CleaningAnswers
+func (t *ServiceAnswers) MergeCleaningAnswers(v CleaningAnswers) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"service":"cleaning"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ServiceAnswers) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"service"`
+	}
+	err := runtime.JSONUnmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t ServiceAnswers) ValueByDiscriminator() (any, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "cleaning":
+		return t.AsCleaningAnswers()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t ServiceAnswers) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ServiceAnswers) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetAvailability Arrival windows per day for a service at a ZIP code.
+	// (GET /availability)
+	GetAvailability(w http.ResponseWriter, r *http.Request, params GetAvailabilityParams)
 	// GetCatalog Services and their public configuration.
 	// (GET /catalog)
 	GetCatalog(w http.ResponseWriter, r *http.Request)
+	// CreateQuote Price a service. Without a slot → estimate range; with a slot → single amount.
+	// (POST /quotes)
+	CreateQuote(w http.ResponseWriter, r *http.Request)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -107,11 +504,97 @@ type ServerInterfaceWrapper struct {
 
 type MiddlewareFunc func(http.Handler) http.Handler
 
+// GetAvailability operation middleware
+func (siw *ServerInterfaceWrapper) GetAvailability(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAvailabilityParams
+
+	// ------------- Required query parameter "service" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "service", r.URL.Query(), &params.Service, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "service"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "zip" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "zip", r.URL.Query(), &params.Zip, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "zip"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zip", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "days" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "days", r.URL.Query(), &params.Days, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "days"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "days", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAvailability(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetCatalog operation middleware
 func (siw *ServerInterfaceWrapper) GetCatalog(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetCatalog(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateQuote operation middleware
+func (siw *ServerInterfaceWrapper) CreateQuote(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateQuote(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -242,11 +725,68 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	}
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/catalog", wrapper.GetCatalog)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/quotes", wrapper.CreateQuote)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/availability", wrapper.GetAvailability)
 
 	return m
 }
 
 type ProblemApplicationProblemPlusJSONResponse Problem
+
+type GetAvailabilityRequestObject struct {
+	Params GetAvailabilityParams
+}
+
+type GetAvailabilityResponseObject interface {
+	VisitGetAvailabilityResponse(w http.ResponseWriter) error
+}
+
+type GetAvailability200JSONResponse Availability
+
+func (response GetAvailability200JSONResponse) VisitGetAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAvailability422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetAvailability422ApplicationProblemPlusJSONResponse) VisitGetAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAvailabilitydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetAvailabilitydefaultApplicationProblemPlusJSONResponse) VisitGetAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type GetCatalogRequestObject struct {
 }
@@ -286,11 +826,72 @@ func (response GetCatalogdefaultApplicationProblemPlusJSONResponse) VisitGetCata
 	return err
 }
 
+type CreateQuoteRequestObject struct {
+	Body *CreateQuoteJSONRequestBody
+}
+
+type CreateQuoteResponseObject interface {
+	VisitCreateQuoteResponse(w http.ResponseWriter) error
+}
+
+type CreateQuote200JSONResponse Quote
+
+func (response CreateQuote200JSONResponse) VisitCreateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateQuote422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateQuote422ApplicationProblemPlusJSONResponse) VisitCreateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateQuotedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateQuotedefaultApplicationProblemPlusJSONResponse) VisitCreateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// GetAvailability Arrival windows per day for a service at a ZIP code.
+	// (GET /availability)
+	GetAvailability(ctx context.Context, request GetAvailabilityRequestObject) (GetAvailabilityResponseObject, error)
 	// GetCatalog Services and their public configuration.
 	// (GET /catalog)
 	GetCatalog(ctx context.Context, request GetCatalogRequestObject) (GetCatalogResponseObject, error)
+	// CreateQuote Price a service. Without a slot → estimate range; with a slot → single amount.
+	// (POST /quotes)
+	CreateQuote(ctx context.Context, request CreateQuoteRequestObject) (CreateQuoteResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -335,6 +936,32 @@ type strictHandler struct {
 	options     StrictHTTPServerOptions
 }
 
+// GetAvailability operation middleware
+func (sh *strictHandler) GetAvailability(w http.ResponseWriter, r *http.Request, params GetAvailabilityParams) {
+	var request GetAvailabilityRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAvailability(ctx, request.(GetAvailabilityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAvailability")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAvailabilityResponseObject); ok {
+		if err := validResponse.VisitGetAvailabilityResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetCatalog operation middleware
 func (sh *strictHandler) GetCatalog(w http.ResponseWriter, r *http.Request) {
 	var request GetCatalogRequestObject
@@ -352,6 +979,37 @@ func (sh *strictHandler) GetCatalog(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetCatalogResponseObject); ok {
 		if err := validResponse.VisitGetCatalogResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateQuote operation middleware
+func (sh *strictHandler) CreateQuote(w http.ResponseWriter, r *http.Request) {
+	var request CreateQuoteRequestObject
+
+	var body CreateQuoteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateQuote(ctx, request.(CreateQuoteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateQuote")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateQuoteResponseObject); ok {
+		if err := validResponse.VisitCreateQuoteResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -21,6 +21,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Price a service. Without a slot → estimate range; with a slot → single amount. */
+        post: operations["createQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Arrival windows per day for a service at a ZIP code. */
+        get: operations["getAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -41,11 +75,110 @@ export interface components {
              */
             contactPhone?: string;
             services: components["schemas"]["ServiceInfo"][];
+            cleaning: components["schemas"]["CleaningCatalog"];
+        };
+        CleaningCatalog: {
+            /** @description Whether the Optional Add-Ons section is offered (open decision D01). */
+            addOnsEnabled: boolean;
+            /**
+             * Format: int64
+             * @description Extra cost per visit of Rotating Deep Cleaning.
+             */
+            rotatingDeepPerVisitCents: number;
         };
         ServiceInfo: {
             slug: components["schemas"]["ServiceSlug"];
             /** @description Whether the service can be booked online right now. */
             bookable: boolean;
+        };
+        /** @description One service's questionnaire answers, discriminated by `service`. */
+        ServiceAnswers: components["schemas"]["CleaningAnswers"];
+        CleaningAnswers: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            service: "cleaning";
+            cleaningType: components["schemas"]["CleaningType"];
+            frequency: components["schemas"]["CleaningFrequency"];
+            squareFeet: number;
+            homeType: components["schemas"]["HomeType"];
+            bedrooms: number;
+            fullBathrooms: number;
+            halfBathrooms: number;
+            homeLevels: number;
+            pets: components["schemas"]["PetCount"];
+            zip: components["schemas"]["Zip"];
+            /** @description Only allowed with Standard Cleaning on a Weekly or Biweekly plan. */
+            rotatingDeepCleaning: boolean;
+            /** @description Must be empty when the catalog has add-ons disabled. */
+            addOns: components["schemas"]["CleaningAddOn"][];
+        };
+        /** @enum {string} */
+        CleaningType: "standard" | "deep" | "move-in-out" | "post-construction";
+        /** @enum {string} */
+        CleaningFrequency: "one-time" | "weekly" | "biweekly" | "monthly";
+        /** @enum {string} */
+        HomeType: "house" | "townhouse" | "condo" | "apartment";
+        /** @enum {string} */
+        PetCount: "none" | "one" | "multiple";
+        /** @enum {string} */
+        CleaningAddOn: "inside-oven" | "inside-refrigerator" | "interior-windows";
+        /** @example 92067 */
+        Zip: string;
+        QuoteRequest: {
+            answers: components["schemas"]["ServiceAnswers"];
+            /**
+             * Format: date-time
+             * @description Chosen arrival window start. When present the quote is a single amount.
+             */
+            slotStart?: string;
+        };
+        Quote: {
+            kind: components["schemas"]["QuoteKind"];
+            range?: components["schemas"]["PriceRange"];
+            /**
+             * Format: int64
+             * @description Present when the request had a slot.
+             */
+            amountCents?: number;
+            period: components["schemas"]["BillingPeriod"];
+            paymentTiming: components["schemas"]["PaymentTiming"];
+            /** Format: int64 */
+            dueTodayCents: number;
+            /** @description Estimated length of one visit. */
+            durationMinutes: number;
+        };
+        /**
+         * @description estimate — indicative range (questionnaire) or an amount that actual time may change; final — fixed price; preliminary — subject to an assessment.
+         * @enum {string}
+         */
+        QuoteKind: "estimate" | "final" | "preliminary";
+        PriceRange: {
+            /** Format: int64 */
+            lowCents: number;
+            /** Format: int64 */
+            highCents: number;
+        };
+        /** @enum {string} */
+        BillingPeriod: "per-visit" | "per-month" | "one-time";
+        /** @enum {string} */
+        PaymentTiming: "after-service" | "in-advance";
+        Availability: {
+            timezone: string;
+            days: components["schemas"]["AvailabilityDay"][];
+        };
+        AvailabilityDay: {
+            /** Format: date */
+            date: string;
+            slots: components["schemas"]["Slot"][];
+        };
+        Slot: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            available: boolean;
         };
         Problem: {
             /** @default about:blank */
@@ -102,6 +235,61 @@ export interface operations {
                     "application/json": components["schemas"]["Catalog"];
                 };
             };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description The quote. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAvailability: {
+        parameters: {
+            query: {
+                service: components["schemas"]["ServiceSlug"];
+                zip: string;
+                /** @description First day (in the service time zone). Defaults to today. */
+                from?: string;
+                /** @description Number of days to return (1-31, default 14). */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Days and their arrival windows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Availability"];
+                };
+            };
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

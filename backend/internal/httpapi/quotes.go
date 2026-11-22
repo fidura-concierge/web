@@ -1,0 +1,157 @@
+package httpapi
+
+import (
+	"context"
+	"errors"
+	"net/http"
+
+	"fidura/backend/internal/availability"
+	"fidura/backend/internal/catalog"
+	"fidura/backend/internal/pricing"
+	"fidura/backend/internal/services"
+)
+
+// priced is a validated, priced set of answers.
+type priced struct {
+	slug  catalog.Slug
+	quote pricing.Quote
+}
+
+// priceAnswers validates answers against the service rules and the service
+// area, then prices them. Field paths in errors are prefixed with "answers.".
+func (s *Server) priceAnswers(a ServiceAnswers) (priced, error) {
+	disc, err := a.Discriminator()
+	if err != nil {
+		return priced{}, Invalid([]FieldError{{Field: "answers.service", Message: "Choose a service."}})
+	}
+
+	var (
+		slug  catalog.Slug
+		zip   string
+		price func() pricing.Quote
+		vErr  error
+	)
+	switch catalog.Slug(disc) {
+	case catalog.Cleaning:
+		ca, err := a.AsCleaningAnswers()
+		if err != nil {
+			return priced{}, BadRequest("answers: " + err.Error())
+		}
+		c := cleaningFromAPI(ca)
+		cfg := s.catalog.Services.Cleaning
+		slug, zip, vErr = catalog.Cleaning, c.ZIP, c.Validate(cfg.AddOnsEnabled)
+		price = func() pricing.Quote { return pricing.Cleaning(c, cfg) }
+	default:
+		return priced{}, Invalid([]FieldError{{Field: "answers.service", Message: "This service can't be priced online yet."}})
+	}
+
+	if vErr != nil {
+		return priced{}, validationProblem("answers.", vErr)
+	}
+	if svc, _ := s.catalog.Services.Get(slug); !svc.Bookable {
+		return priced{}, &Error{Status: http.StatusUnprocessableEntity, Code: "service_unavailable",
+			Title: "This service can't be booked online right now"}
+	}
+	if !s.catalog.ServesZIP(zip) {
+		return priced{}, zipNotServed("answers.zip")
+	}
+	return priced{slug: slug, quote: price()}, nil
+}
+
+// CreateQuote prices answers: a range without a slot, an amount with one.
+func (s *Server) CreateQuote(ctx context.Context, req CreateQuoteRequestObject) (CreateQuoteResponseObject, error) {
+	if req.Body == nil {
+		return nil, BadRequest("missing body")
+	}
+	p, err := s.priceAnswers(req.Body.Answers)
+	if err != nil {
+		return nil, err
+	}
+	if req.Body.SlotStart != nil {
+		if _, err := s.planner.Find(ctx, p.slug, *req.Body.SlotStart); err != nil {
+			return nil, slotProblem("slotStart", err)
+		}
+	}
+	return CreateQuote200JSONResponse(quoteToAPI(p.quote, req.Body.SlotStart != nil)), nil
+}
+
+func quoteToAPI(q pricing.Quote, withSlot bool) Quote {
+	out := Quote{
+		Period:          BillingPeriod(q.Period),
+		PaymentTiming:   PaymentTiming(q.Timing),
+		DueTodayCents:   q.DueTodayCents,
+		DurationMinutes: q.DurationMinutes,
+	}
+	if withSlot {
+		amount := q.AmountCents
+		out.Kind = QuoteKind(q.CheckoutKind)
+		out.AmountCents = &amount
+	} else {
+		out.Kind = QuoteKindEstimate
+		out.Range = &PriceRange{LowCents: q.LowCents, HighCents: q.HighCents}
+	}
+	return out
+}
+
+func cleaningFromAPI(a CleaningAnswers) services.Cleaning {
+	addOns := make([]string, len(a.AddOns))
+	for i, x := range a.AddOns {
+		addOns[i] = string(x)
+	}
+	return services.Cleaning{
+		Type:          string(a.CleaningType),
+		Frequency:     string(a.Frequency),
+		SquareFeet:    a.SquareFeet,
+		HomeType:      string(a.HomeType),
+		Bedrooms:      a.Bedrooms,
+		FullBathrooms: a.FullBathrooms,
+		HalfBathrooms: a.HalfBathrooms,
+		HomeLevels:    a.HomeLevels,
+		Pets:          string(a.Pets),
+		ZIP:           a.Zip,
+		RotatingDeep:  a.RotatingDeepCleaning,
+		AddOns:        addOns,
+	}
+}
+
+// validationProblem converts a services.ValidationError into a 422.
+func validationProblem(prefix string, err error) error {
+	var v *services.ValidationError
+	if !errors.As(err, &v) {
+		return err
+	}
+	fields := make([]FieldError, len(v.Fields))
+	for i, f := range v.Fields {
+		fields[i] = FieldError{Field: prefix + f.Field, Message: f.Message}
+	}
+	return Invalid(fields)
+}
+
+func zipNotServed(field string) *Error {
+	return &Error{
+		Status: http.StatusUnprocessableEntity,
+		Code:   "zip_not_served",
+		Title:  "Outside our service area",
+		Fields: []FieldError{{Field: field, Message: "We don't serve this ZIP code yet."}},
+	}
+}
+
+func slotProblem(field string, err error) error {
+	var code, msg string
+	switch {
+	case errors.Is(err, availability.ErrUnknownSlot):
+		code, msg = "slot_unknown", "Choose one of the available arrival windows."
+	case errors.Is(err, availability.ErrTooSoon):
+		code, msg = "slot_too_soon", "That arrival window is too soon. Please choose a later one."
+	case errors.Is(err, availability.ErrFull):
+		code, msg = "slot_full", "That arrival window was just booked. Please choose another."
+	default:
+		return err
+	}
+	return &Error{
+		Status: http.StatusUnprocessableEntity,
+		Code:   code,
+		Title:  "Arrival window unavailable",
+		Fields: []FieldError{{Field: field, Message: msg}},
+	}
+}

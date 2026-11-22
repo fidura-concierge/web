@@ -21,14 +21,11 @@ func TestEmbeddedCatalogLoads(t *testing.T) {
 }
 
 func TestServesZIP(t *testing.T) {
-	c, err := Parse([]byte(`
-timezone: America/Los_Angeles
-serviceArea: {zipPrefixes: ["920", "92130"]}
-services: {}
-`))
+	c, err := Load("")
 	if err != nil {
 		t.Fatal(err)
 	}
+	c.ServiceArea.ZIPPrefixes = []string{"920", "92130"}
 	cases := map[string]bool{
 		"92067":  true,
 		"92130":  true,
@@ -63,6 +60,22 @@ func TestParseRejects(t *testing.T) {
 		"bad phone": {
 			yaml:    "timezone: UTC\ncontact: {phone: '858-555-0100'}\nserviceArea: {zipPrefixes: ['9']}\n",
 			wantErr: "must be E.164",
+		},
+		"bad window": {
+			yaml:    "timezone: UTC\navailability: {windows: [{start: '12:00', end: '09:00'}]}\n",
+			wantErr: "want HH:MM start before end",
+		},
+		"unknown weekday": {
+			yaml:    "timezone: UTC\navailability: {closedWeekdays: [funday]}\n",
+			wantErr: "unknown day",
+		},
+		"missing capacity": {
+			yaml:    "timezone: UTC\n",
+			wantErr: "services.concierge.capacityPerSlot must be",
+		},
+		"missing cleaning price": {
+			yaml:    "timezone: UTC\nservices: {cleaning: {pricing: {base: {standard: 1}}}}\n",
+			wantErr: `services.cleaning.pricing.base: missing "deep"`,
 		},
 		"bad prefix": {
 			yaml:    "timezone: UTC\nserviceArea: {zipPrefixes: ['92a']}\n",
