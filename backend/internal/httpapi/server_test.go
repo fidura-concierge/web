@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -12,38 +11,28 @@ import (
 	"fidura/backend/internal/catalog"
 )
 
-// fakeCounter stands in for the store's booking counts.
-type fakeCounter map[time.Time]int
-
-func (f fakeCounter) CountBookedSlots(_ context.Context, _ string, from, to time.Time) (map[time.Time]int, error) {
-	out := map[time.Time]int{}
-	for k, v := range f {
-		if !k.Before(from) && k.Before(to) {
-			out[k.UTC()] = v
-		}
-	}
-	return out, nil
-}
-
 var la, _ = time.LoadLocation("America/Los_Angeles")
 
 // testNow is Saturday 2026-11-21 10:00 Pacific.
 var testNow = time.Date(2026, 11, 21, 10, 0, 0, 0, la)
 
-func newTestServer(t *testing.T, counts fakeCounter) *Server {
+// newTestServer builds a Server on the embedded catalog, an in-memory store
+// (extra holds pre-existing bookings per slot) and a fixed clock.
+func newTestServer(t *testing.T, extra map[time.Time]int) *Server {
 	t.Helper()
 	cat, err := catalog.Load("")
 	if err != nil {
 		t.Fatal(err)
 	}
-	planner := availability.NewPlanner(cat, counts)
+	st := newFakeStore(extra)
+	planner := availability.NewPlanner(cat, st)
 	planner.Now = func() time.Time { return testNow }
-	return NewServer(cat, true, planner)
+	return NewServer(cat, true, planner, st)
 }
 
 func newTestHandler(t *testing.T) http.Handler {
 	t.Helper()
-	return newTestServer(t, fakeCounter{}).Handler()
+	return newTestServer(t, nil).Handler()
 }
 
 func do(t *testing.T, h http.Handler, method, path string) *httptest.ResponseRecorder {

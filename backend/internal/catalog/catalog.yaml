@@ -13,6 +13,7 @@ contact:
 
 serviceArea:
   # Demo: San Diego County ZIP codes.
+  state: CA
   zipPrefixes: ["919", "920", "921"]
 
 availability:

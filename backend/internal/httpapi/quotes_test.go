@@ -90,7 +90,7 @@ func TestQuoteAmountWithSlot(t *testing.T) {
 
 func TestQuoteRejections(t *testing.T) {
 	mon9 := time.Date(2026, 11, 23, 9, 0, 0, 0, la)
-	h := newTestServer(t, fakeCounter{mon9.UTC(): 2}).Handler()
+	h := newTestServer(t, map[time.Time]int{mon9.UTC(): 2}).Handler()
 
 	cases := map[string]struct {
 		body      map[string]any

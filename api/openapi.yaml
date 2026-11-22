@@ -85,7 +85,100 @@ paths:
         default:
           $ref: "#/components/responses/Problem"
 
+  /bookings:
+    post:
+      operationId: createBooking
+      summary: Book (or request) a service. Safe to retry with the same Idempotency-Key.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Client-generated key, unique per checkout attempt (8-100 characters).
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 100
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingRequest"
+      responses:
+        "201":
+          description: Booking created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "200":
+          description: Retry of an already-created booking.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "409":
+          description: >-
+            price_changed (the problem carries the current `quote`; resubmit with
+            its amount after the customer accepts it) or idempotency_conflict.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /bookings/{bookingId}:
+    get:
+      operationId: getBooking
+      summary: A booking, for the confirmation page.
+      parameters:
+        - $ref: "#/components/parameters/BookingId"
+      responses:
+        "200":
+          description: The booking.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /bookings/{bookingId}/calendar.ics:
+    get:
+      operationId: getBookingCalendar
+      summary: Calendar file for a confirmed booking.
+      parameters:
+        - $ref: "#/components/parameters/BookingId"
+      responses:
+        "200":
+          description: iCalendar file.
+          content:
+            text/calendar:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
 components:
+  parameters:
+    BookingId:
+      name: bookingId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
   responses:
     Problem:
       description: Error (RFC 9457 problem details).
@@ -334,6 +427,135 @@ components:
         available:
           type: boolean
 
+    # ---- Bookings -----------------------------------------------------------------
+    BookingRequest:
+      type: object
+      required: [answers, slotStart, expectedAmountCents, address, contact, consent]
+      properties:
+        answers:
+          $ref: "#/components/schemas/ServiceAnswers"
+        slotStart:
+          type: string
+          format: date-time
+        expectedAmountCents:
+          type: integer
+          format: int64
+          description: The amount shown to the customer. A different server price → 409 price_changed.
+        address:
+          $ref: "#/components/schemas/Address"
+        contact:
+          $ref: "#/components/schemas/Contact"
+        notes:
+          type: string
+          maxLength: 1000
+        consent:
+          $ref: "#/components/schemas/Consent"
+
+    Address:
+      type: object
+      description: Service address. The ZIP code is the one from the answers.
+      required: [street, city, state]
+      properties:
+        street:
+          type: string
+          maxLength: 200
+        unit:
+          type: string
+          maxLength: 50
+        city:
+          type: string
+          maxLength: 100
+        state:
+          type: string
+          description: Two-letter state code; must be the service area's state.
+          example: CA
+
+    Contact:
+      type: object
+      required: [fullName, email, phone]
+      properties:
+        fullName:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          description: Validated server-side (no `format` so a bad address is a field error, not a decode error).
+          maxLength: 254
+        phone:
+          type: string
+          description: US phone number; stored as E.164.
+          example: "(858) 555-0100"
+
+    Consent:
+      type: object
+      required: [terms, paymentAuthorization]
+      properties:
+        terms:
+          type: boolean
+          description: Agreed to the Service Terms and Cancellation Policy.
+        paymentAuthorization:
+          type: boolean
+          description: Authorized saving and charging the payment method per the terms.
+
+    BookingStatus:
+      type: string
+      description: >-
+        confirmed — accepted and scheduled; request-received — needs review
+        (e.g. a care assessment) before anything is confirmed.
+      enum: [confirmed, request-received]
+
+    Booking:
+      type: object
+      required: [id, reference, status, service, answers, quote, slot, timezone, address, contact, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+          example: FCG-001001
+        status:
+          $ref: "#/components/schemas/BookingStatus"
+        service:
+          $ref: "#/components/schemas/ServiceSlug"
+        answers:
+          $ref: "#/components/schemas/ServiceAnswers"
+        quote:
+          $ref: "#/components/schemas/Quote"
+        slot:
+          $ref: "#/components/schemas/BookedSlot"
+        timezone:
+          type: string
+        address:
+          $ref: "#/components/schemas/BookedAddress"
+        contact:
+          $ref: "#/components/schemas/Contact"
+        notes:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    BookedSlot:
+      type: object
+      required: [start, end]
+      properties:
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+
+    BookedAddress:
+      allOf:
+        - $ref: "#/components/schemas/Address"
+        - type: object
+          required: [zip]
+          properties:
+            zip:
+              $ref: "#/components/schemas/Zip"
+
     Problem:
       type: object
       required: [title, status, code]
@@ -355,6 +577,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FieldError"
+        quote:
+          $ref: "#/components/schemas/Quote"
 
     FieldError:
       type: object

@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -33,6 +34,24 @@ func (e BillingPeriod) Valid() bool {
 	case BillingPeriodPerMonth:
 		return true
 	case BillingPeriodPerVisit:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BookingStatus.
+const (
+	BookingStatusConfirmed       BookingStatus = "confirmed"
+	BookingStatusRequestReceived BookingStatus = "request-received"
+)
+
+// Valid indicates whether the value is a known member of the BookingStatus enum.
+func (e BookingStatus) Valid() bool {
+	switch e {
+	case BookingStatusConfirmed:
+		return true
+	case BookingStatusRequestReceived:
 		return true
 	default:
 		return false
@@ -237,6 +256,18 @@ func (e ServiceSlug) Valid() bool {
 	}
 }
 
+// Address Service address. The ZIP code is the one from the answers.
+type Address struct {
+	City string `json:"city"`
+
+	// State Two-letter state code; must be the service area's state.
+	//
+	// Example: CA
+	State  string  `json:"state"`
+	Street string  `json:"street"`
+	Unit   *string `json:"unit,omitempty"`
+}
+
 // Availability defines model for Availability.
 type Availability struct {
 	Days     []AvailabilityDay `json:"days"`
@@ -251,6 +282,68 @@ type AvailabilityDay struct {
 
 // BillingPeriod defines model for BillingPeriod.
 type BillingPeriod string
+
+// BookedAddress defines model for BookedAddress.
+type BookedAddress struct {
+	City string `json:"city"`
+
+	// State Two-letter state code; must be the service area's state.
+	//
+	// Example: CA
+	State  string  `json:"state"`
+	Street string  `json:"street"`
+	Unit   *string `json:"unit,omitempty"`
+
+	// Zip Example: 92067
+	Zip Zip `json:"zip"`
+}
+
+// BookedSlot defines model for BookedSlot.
+type BookedSlot struct {
+	End   time.Time `json:"end"`
+	Start time.Time `json:"start"`
+}
+
+// Booking defines model for Booking.
+type Booking struct {
+	Address BookedAddress `json:"address"`
+
+	// Answers One service's questionnaire answers, discriminated by `service`.
+	Answers   ServiceAnswers     `json:"answers"`
+	Contact   Contact            `json:"contact"`
+	CreatedAt time.Time          `json:"createdAt"`
+	Id        openapi_types.UUID `json:"id"`
+	Notes     *string            `json:"notes,omitempty"`
+	Quote     Quote              `json:"quote"`
+
+	// Reference Example: FCG-001001
+	Reference string      `json:"reference"`
+	Service   ServiceSlug `json:"service"`
+	Slot      BookedSlot  `json:"slot"`
+
+	// Status confirmed — accepted and scheduled; request-received — needs review (e.g. a care assessment) before anything is confirmed.
+	Status   BookingStatus `json:"status"`
+	Timezone string        `json:"timezone"`
+}
+
+// BookingRequest defines model for BookingRequest.
+type BookingRequest struct {
+	// Address Service address. The ZIP code is the one from the answers.
+	Address Address `json:"address"`
+
+	// Answers One service's questionnaire answers, discriminated by `service`.
+	Answers ServiceAnswers `json:"answers"`
+	Consent Consent        `json:"consent"`
+	Contact Contact        `json:"contact"`
+
+	// ExpectedAmountCents The amount shown to the customer. A different server price → 409 price_changed.
+	ExpectedAmountCents int64     `json:"expectedAmountCents"`
+	Notes               *string   `json:"notes,omitempty"`
+	SlotStart           time.Time `json:"slotStart"`
+}
+
+// BookingStatus confirmed — accepted and scheduled; request-received — needs review (e.g. a care assessment) before anything is confirmed.
+type BookingStatus string
 
 // Catalog defines model for Catalog.
 type Catalog struct {
@@ -314,6 +407,27 @@ type CleaningFrequency string
 // CleaningType defines model for CleaningType.
 type CleaningType string
 
+// Consent defines model for Consent.
+type Consent struct {
+	// PaymentAuthorization Authorized saving and charging the payment method per the terms.
+	PaymentAuthorization bool `json:"paymentAuthorization"`
+
+	// Terms Agreed to the Service Terms and Cancellation Policy.
+	Terms bool `json:"terms"`
+}
+
+// Contact defines model for Contact.
+type Contact struct {
+	// Email Validated server-side (no `format` so a bad address is a field error, not a decode error).
+	Email    string `json:"email"`
+	FullName string `json:"fullName"`
+
+	// Phone US phone number; stored as E.164.
+	//
+	// Example: (858) 555-0100
+	Phone string `json:"phone"`
+}
+
 // FieldError defines model for FieldError.
 type FieldError struct {
 	// Field Dotted path of the offending field, e.g. `answers.hours`.
@@ -344,6 +458,7 @@ type Problem struct {
 	Code        string        `json:"code"`
 	Detail      *string       `json:"detail,omitempty"`
 	FieldErrors *[]FieldError `json:"fieldErrors,omitempty"`
+	Quote       *Quote        `json:"quote,omitempty"`
 	Status      int           `json:"status"`
 	Title       string        `json:"title"`
 	Type        *string       `json:"type,omitempty"`
@@ -402,6 +517,9 @@ type Slot struct {
 // Zip Example: 92067
 type Zip = string
 
+// BookingId defines model for BookingId.
+type BookingId = openapi_types.UUID
+
 // GetAvailabilityParams defines parameters for GetAvailability.
 type GetAvailabilityParams struct {
 	Service ServiceSlug `form:"service" json:"service"`
@@ -413,6 +531,15 @@ type GetAvailabilityParams struct {
 	// Days Number of days to return (1-31, default 14).
 	Days *int `form:"days,omitempty" json:"days,omitempty"`
 }
+
+// CreateBookingParams defines parameters for CreateBooking.
+type CreateBookingParams struct {
+	// IdempotencyKey Client-generated key, unique per checkout attempt (8-100 characters).
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// CreateBookingJSONRequestBody defines body for CreateBooking for application/json ContentType.
+type CreateBookingJSONRequestBody = BookingRequest
 
 // CreateQuoteJSONRequestBody defines body for CreateQuote for application/json ContentType.
 type CreateQuoteJSONRequestBody = QuoteRequest
@@ -487,6 +614,15 @@ type ServerInterface interface {
 	// GetAvailability Arrival windows per day for a service at a ZIP code.
 	// (GET /availability)
 	GetAvailability(w http.ResponseWriter, r *http.Request, params GetAvailabilityParams)
+	// CreateBooking Book (or request) a service. Safe to retry with the same Idempotency-Key.
+	// (POST /bookings)
+	CreateBooking(w http.ResponseWriter, r *http.Request, params CreateBookingParams)
+	// GetBooking A booking, for the confirmation page.
+	// (GET /bookings/{bookingId})
+	GetBooking(w http.ResponseWriter, r *http.Request, bookingId BookingId)
+	// GetBookingCalendar Calendar file for a confirmed booking.
+	// (GET /bookings/{bookingId}/calendar.ics)
+	GetBookingCalendar(w http.ResponseWriter, r *http.Request, bookingId BookingId)
 	// GetCatalog Services and their public configuration.
 	// (GET /catalog)
 	GetCatalog(w http.ResponseWriter, r *http.Request)
@@ -567,6 +703,103 @@ func (siw *ServerInterfaceWrapper) GetAvailability(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetAvailability(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateBooking operation middleware
+func (siw *ServerInterfaceWrapper) CreateBooking(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateBookingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateBooking(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBooking operation middleware
+func (siw *ServerInterfaceWrapper) GetBooking(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "bookingId" -------------
+	var bookingId BookingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "bookingId", r.PathValue("bookingId"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bookingId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBooking(w, r, bookingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBookingCalendar operation middleware
+func (siw *ServerInterfaceWrapper) GetBookingCalendar(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "bookingId" -------------
+	var bookingId BookingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "bookingId", r.PathValue("bookingId"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bookingId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBookingCalendar(w, r, bookingId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -727,6 +960,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/catalog", wrapper.GetCatalog)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/quotes", wrapper.CreateQuote)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/availability", wrapper.GetAvailability)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/bookings", wrapper.CreateBooking)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/bookings/{bookingId}", wrapper.GetBooking)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/bookings/{bookingId}/calendar.ics", wrapper.GetBookingCalendar)
 
 	return m
 }
@@ -777,6 +1013,220 @@ type GetAvailabilitydefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetAvailabilitydefaultApplicationProblemPlusJSONResponse) VisitGetAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateBookingRequestObject struct {
+	Params CreateBookingParams
+	Body   *CreateBookingJSONRequestBody
+}
+
+type CreateBookingResponseObject interface {
+	VisitCreateBookingResponse(w http.ResponseWriter) error
+}
+
+type CreateBooking200JSONResponse Booking
+
+func (response CreateBooking200JSONResponse) VisitCreateBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateBooking201JSONResponse Booking
+
+func (response CreateBooking201JSONResponse) VisitCreateBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateBooking409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateBooking409ApplicationProblemPlusJSONResponse) VisitCreateBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateBooking422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateBooking422ApplicationProblemPlusJSONResponse) VisitCreateBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateBookingdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateBookingdefaultApplicationProblemPlusJSONResponse) VisitCreateBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBookingRequestObject struct {
+	BookingId BookingId `json:"bookingId"`
+}
+
+type GetBookingResponseObject interface {
+	VisitGetBookingResponse(w http.ResponseWriter) error
+}
+
+type GetBooking200JSONResponse Booking
+
+func (response GetBooking200JSONResponse) VisitGetBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBooking404ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetBooking404ApplicationProblemPlusJSONResponse) VisitGetBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBookingdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetBookingdefaultApplicationProblemPlusJSONResponse) VisitGetBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBookingCalendarRequestObject struct {
+	BookingId BookingId `json:"bookingId"`
+}
+
+type GetBookingCalendarResponseObject interface {
+	VisitGetBookingCalendarResponse(w http.ResponseWriter) error
+}
+
+type GetBookingCalendar200TextcalendarResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetBookingCalendar200TextcalendarResponse) VisitGetBookingCalendarResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/calendar")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetBookingCalendar404ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetBookingCalendar404ApplicationProblemPlusJSONResponse) VisitGetBookingCalendarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBookingCalendar409ApplicationProblemPlusJSONResponse Problem
+
+func (response GetBookingCalendar409ApplicationProblemPlusJSONResponse) VisitGetBookingCalendarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBookingCalendardefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetBookingCalendardefaultApplicationProblemPlusJSONResponse) VisitGetBookingCalendarResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -886,6 +1336,15 @@ type StrictServerInterface interface {
 	// GetAvailability Arrival windows per day for a service at a ZIP code.
 	// (GET /availability)
 	GetAvailability(ctx context.Context, request GetAvailabilityRequestObject) (GetAvailabilityResponseObject, error)
+	// CreateBooking Book (or request) a service. Safe to retry with the same Idempotency-Key.
+	// (POST /bookings)
+	CreateBooking(ctx context.Context, request CreateBookingRequestObject) (CreateBookingResponseObject, error)
+	// GetBooking A booking, for the confirmation page.
+	// (GET /bookings/{bookingId})
+	GetBooking(ctx context.Context, request GetBookingRequestObject) (GetBookingResponseObject, error)
+	// GetBookingCalendar Calendar file for a confirmed booking.
+	// (GET /bookings/{bookingId}/calendar.ics)
+	GetBookingCalendar(ctx context.Context, request GetBookingCalendarRequestObject) (GetBookingCalendarResponseObject, error)
 	// GetCatalog Services and their public configuration.
 	// (GET /catalog)
 	GetCatalog(ctx context.Context, request GetCatalogRequestObject) (GetCatalogResponseObject, error)
@@ -955,6 +1414,91 @@ func (sh *strictHandler) GetAvailability(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetAvailabilityResponseObject); ok {
 		if err := validResponse.VisitGetAvailabilityResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateBooking operation middleware
+func (sh *strictHandler) CreateBooking(w http.ResponseWriter, r *http.Request, params CreateBookingParams) {
+	var request CreateBookingRequestObject
+
+	request.Params = params
+
+	var body CreateBookingJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateBooking(ctx, request.(CreateBookingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateBooking")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateBookingResponseObject); ok {
+		if err := validResponse.VisitCreateBookingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBooking operation middleware
+func (sh *strictHandler) GetBooking(w http.ResponseWriter, r *http.Request, bookingId BookingId) {
+	var request GetBookingRequestObject
+
+	request.BookingId = bookingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetBooking(ctx, request.(GetBookingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBooking")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBookingResponseObject); ok {
+		if err := validResponse.VisitGetBookingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBookingCalendar operation middleware
+func (sh *strictHandler) GetBookingCalendar(w http.ResponseWriter, r *http.Request, bookingId BookingId) {
+	var request GetBookingCalendarRequestObject
+
+	request.BookingId = bookingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetBookingCalendar(ctx, request.(GetBookingCalendarRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBookingCalendar")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBookingCalendarResponseObject); ok {
+		if err := validResponse.VisitGetBookingCalendarResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -14,6 +14,7 @@ import (
 // priced is a validated, priced set of answers.
 type priced struct {
 	slug  catalog.Slug
+	zip   string
 	quote pricing.Quote
 }
 
@@ -55,7 +56,7 @@ func (s *Server) priceAnswers(a ServiceAnswers) (priced, error) {
 	if !s.catalog.ServesZIP(zip) {
 		return priced{}, zipNotServed("answers.zip")
 	}
-	return priced{slug: slug, quote: price()}, nil
+	return priced{slug: slug, zip: zip, quote: price()}, nil
 }
 
 // CreateQuote prices answers: a range without a slot, an amount with one.

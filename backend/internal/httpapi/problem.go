@@ -16,6 +16,8 @@ type Error struct {
 	Title  string
 	Detail string
 	Fields []FieldError
+	// Quote is the current price, sent with price_changed.
+	Quote *Quote
 }
 
 func (e *Error) Error() string {
@@ -56,6 +58,7 @@ func (e *Error) problem() Problem {
 	if len(e.Fields) > 0 {
 		p.FieldErrors = &e.Fields
 	}
+	p.Quote = e.Quote
 	return p
 }
 

@@ -10,16 +10,17 @@ import (
 
 // Server implements the generated StrictServerInterface.
 type Server struct {
-	catalog *catalog.Catalog
-	demo    bool
-	planner *availability.Planner
+	catalog  *catalog.Catalog
+	demo     bool
+	planner  *availability.Planner
+	bookings BookingStore
 }
 
 var _ StrictServerInterface = (*Server)(nil)
 
 // NewServer builds the API server.
-func NewServer(cat *catalog.Catalog, demo bool, planner *availability.Planner) *Server {
-	return &Server{catalog: cat, demo: demo, planner: planner}
+func NewServer(cat *catalog.Catalog, demo bool, planner *availability.Planner, bookings BookingStore) *Server {
+	return &Server{catalog: cat, demo: demo, planner: planner, bookings: bookings}
 }
 
 // Handler returns the full HTTP handler: /healthz, the API under /api, and the

@@ -55,6 +55,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book (or request) a service. Safe to retry with the same Idempotency-Key. */
+        post: operations["createBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{bookingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A booking, for the confirmation page. */
+        get: operations["getBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{bookingId}/calendar.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calendar file for a confirmed booking. */
+        get: operations["getBookingCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -180,6 +231,78 @@ export interface components {
             end: string;
             available: boolean;
         };
+        BookingRequest: {
+            answers: components["schemas"]["ServiceAnswers"];
+            /** Format: date-time */
+            slotStart: string;
+            /**
+             * Format: int64
+             * @description The amount shown to the customer. A different server price → 409 price_changed.
+             */
+            expectedAmountCents: number;
+            address: components["schemas"]["Address"];
+            contact: components["schemas"]["Contact"];
+            notes?: string;
+            consent: components["schemas"]["Consent"];
+        };
+        /** @description Service address. The ZIP code is the one from the answers. */
+        Address: {
+            street: string;
+            unit?: string;
+            city: string;
+            /**
+             * @description Two-letter state code; must be the service area's state.
+             * @example CA
+             */
+            state: string;
+        };
+        Contact: {
+            fullName: string;
+            /** @description Validated server-side (no `format` so a bad address is a field error, not a decode error). */
+            email: string;
+            /**
+             * @description US phone number; stored as E.164.
+             * @example (858) 555-0100
+             */
+            phone: string;
+        };
+        Consent: {
+            /** @description Agreed to the Service Terms and Cancellation Policy. */
+            terms: boolean;
+            /** @description Authorized saving and charging the payment method per the terms. */
+            paymentAuthorization: boolean;
+        };
+        /**
+         * @description confirmed — accepted and scheduled; request-received — needs review (e.g. a care assessment) before anything is confirmed.
+         * @enum {string}
+         */
+        BookingStatus: "confirmed" | "request-received";
+        Booking: {
+            /** Format: uuid */
+            id: string;
+            /** @example FCG-001001 */
+            reference: string;
+            status: components["schemas"]["BookingStatus"];
+            service: components["schemas"]["ServiceSlug"];
+            answers: components["schemas"]["ServiceAnswers"];
+            quote: components["schemas"]["Quote"];
+            slot: components["schemas"]["BookedSlot"];
+            timezone: string;
+            address: components["schemas"]["BookedAddress"];
+            contact: components["schemas"]["Contact"];
+            notes?: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        BookedSlot: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
+        BookedAddress: components["schemas"]["Address"] & {
+            zip: components["schemas"]["Zip"];
+        };
         Problem: {
             /** @default about:blank */
             type: string;
@@ -192,6 +315,7 @@ export interface components {
              */
             code: string;
             fieldErrors?: components["schemas"]["FieldError"][];
+            quote?: components["schemas"]["Quote"];
         };
         FieldError: {
             /** @description Dotted path of the offending field, e.g. `answers.hours`. */
@@ -210,7 +334,9 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        BookingId: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -290,6 +416,102 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated key, unique per checkout attempt (8-100 characters). */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Retry of an already-created booking. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description Booking created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description price_changed (the problem carries the current `quote`; resubmit with its amount after the customer accepts it) or idempotency_conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: components["parameters"]["BookingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The booking. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBookingCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: components["parameters"]["BookingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description iCalendar file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
+                };
+            };
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

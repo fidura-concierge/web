@@ -58,7 +58,7 @@ func run(cfg config.Config) error {
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewServer(cat, cfg.Demo(), availability.NewPlanner(cat, db)).Handler(),
+		Handler:           httpapi.NewServer(cat, cfg.Demo(), availability.NewPlanner(cat, db), db).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,

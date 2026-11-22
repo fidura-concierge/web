@@ -56,6 +56,8 @@ type Contact struct {
 
 // ServiceArea lists the ZIP codes Fidura serves.
 type ServiceArea struct {
+	// State is the two-letter state every served address is in.
+	State string `yaml:"state"`
 	// ZIPPrefixes are leading digits of served ZIP codes, e.g. "920".
 	ZIPPrefixes []string `yaml:"zipPrefixes"`
 }
@@ -153,6 +155,7 @@ var (
 	zipPrefixRE = regexp.MustCompile(`^\d{1,5}$`)
 	e164RE      = regexp.MustCompile(`^\+[1-9]\d{6,14}$`)
 	hhmmRE      = regexp.MustCompile(`^([01]\d|2[0-3]):([0-5]\d)$`)
+	stateRE     = regexp.MustCompile(`^[A-Z]{2}$`)
 )
 
 // Load reads the catalog from path, or the embedded catalog when path is "".
@@ -197,6 +200,9 @@ func (c *Catalog) validate() error {
 		add("contact.phone %q must be E.164, e.g. +18585550100", c.Contact.Phone)
 	}
 
+	if !stateRE.MatchString(c.ServiceArea.State) {
+		add("serviceArea.state %q must be a two-letter code", c.ServiceArea.State)
+	}
 	if len(c.ServiceArea.ZIPPrefixes) == 0 {
 		add("serviceArea.zipPrefixes must not be empty")
 	}
