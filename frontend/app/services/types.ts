@@ -1,0 +1,42 @@
+import type { ComponentType, ReactNode } from "react";
+import type { z } from "zod";
+
+import type { Booking, Catalog, ServiceAnswers, ServiceSlug } from "~/api/client";
+import type { DetailRow } from "~/ui/content";
+import type { SummaryRow } from "~/ui/pricing";
+
+/** A Zod schema whose output is one service's API answers. */
+// biome-ignore lint: Zod's input type varies per service (numbers may be NaN while typing).
+export type AnswersSchema = z.ZodType<ServiceAnswers, any>;
+
+export type NextStep = { title: string; body: string };
+
+/**
+ * Everything the shared questionnaire, checkout and confirmation pages need
+ * from one service. Each service lives in services/<slug>/.
+ */
+export interface ServiceModule<S extends AnswersSchema = AnswersSchema> {
+  slug: ServiceSlug;
+  /** Complete, valid answers. Mirrors the Go validation rules. */
+  schema: S;
+  /** Initial form values for a fresh questionnaire. */
+  defaults: Partial<z.input<S>>;
+  /** The questionnaire sections (inside the shared form). */
+  Questionnaire: ComponentType<{ catalog: Catalog }>;
+  /** Rows of the "Your Estimate" card for the current (maybe incomplete) values. */
+  estimateRows: (values: Partial<z.input<S>>) => SummaryRow[];
+  /** Shown instead of a price while required answers are missing. */
+  incompleteMessage: string;
+  /** Service-specific rows of the confirmation's Booking Details. */
+  detailRows: (answers: z.output<S>) => DetailRow[];
+  /** "Selected Services" line for the confirmation's price summary. */
+  priceSummaryLabel: (answers: z.output<S>) => string;
+  /** booking → "Confirm Booking"; request → "Submit Request". */
+  outcome: "booking" | "request";
+  /** "What Happens Next?" on the confirmation page. */
+  nextSteps: (booking: Booking) => NextStep[];
+  /** Extra checkout sections (e.g. Home Care's care recipient), rendered before payment. */
+  CheckoutExtras?: ComponentType;
+  /** Optional copy under the confirmation headline. */
+  confirmationSubtitle?: ReactNode;
+}

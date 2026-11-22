@@ -14,6 +14,15 @@ export type Schemas = components["schemas"];
 export type Catalog = Schemas["Catalog"];
 export type ServiceSlug = Schemas["ServiceSlug"];
 export type Problem = Schemas["Problem"];
+export type FieldError = Schemas["FieldError"];
+export type ServiceAnswers = Schemas["ServiceAnswers"];
+export type CleaningAnswers = Schemas["CleaningAnswers"];
+export type Quote = Schemas["Quote"];
+export type QuoteKind = Schemas["QuoteKind"];
+export type Availability = Schemas["Availability"];
+export type Slot = Schemas["Slot"];
+export type BookingRequest = Schemas["BookingRequest"];
+export type Booking = Schemas["Booking"];
 
 /** Thrown by query helpers when the API answers with a problem document. */
 export class ApiError extends Error {

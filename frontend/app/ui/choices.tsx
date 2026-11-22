@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { type ReactNode, type Ref, useId } from "react";
 
 import { cx, ids } from "~/lib/cx";
 
@@ -21,6 +21,9 @@ type GroupBase<V extends string> = {
   options: ReadonlyArray<ChoiceOption<V>>;
   error?: string;
   className?: string;
+  /** Attached to the first input so form libraries can focus the group on error. */
+  inputRef?: Ref<HTMLInputElement>;
+  onBlur?: () => void;
 };
 
 type Single<V extends string> = { multiple?: false; value: V | undefined; onChange: (value: V) => void };
@@ -39,7 +42,7 @@ function Legend({ legend, show }: { legend: string; show?: boolean }) {
  * indicator with a check, so it isn't conveyed by color alone.
  */
 export function TileGroup<V extends string>(props: GroupBase<V> & (Single<V> | Multiple<V>) & { columns?: 1 | 2 }) {
-  const { legend, showLegend, description, options, error, className, columns = 2 } = props;
+  const { legend, showLegend, description, options, error, className, columns = 2, inputRef, onBlur } = props;
   const name = useId();
   const descId = description ? `${name}-desc` : undefined;
   const errorId = error ? `${name}-error` : undefined;
@@ -62,15 +65,16 @@ export function TileGroup<V extends string>(props: GroupBase<V> & (Single<V> | M
           {description}
         </p>
       )}
-      <div className={cx("grid gap-3", columns === 2 ? "grid-cols-2" : "grid-cols-1")}>
-        {options.map((o) => {
+      {/* Two columns only where labels fit (guide: fall back to one column on very narrow phones). */}
+      <div className={cx("grid gap-3", columns === 2 ? "grid-cols-1 min-[350px]:grid-cols-2" : "grid-cols-1")}>
+        {options.map((o, i) => {
           const checked = isChecked(o.value);
           const Icon = o.icon;
           return (
             <label
               key={o.value}
               className={cx(
-                "flex min-h-16 cursor-pointer items-start gap-2.5 rounded-control border p-3 transition-colors",
+                "flex min-h-16 cursor-pointer items-start gap-2 rounded-control border p-3 transition-colors",
                 checked ? "border-olive bg-olive-subtle" : "border-border bg-surface hover:border-control",
                 o.disabled && "cursor-not-allowed opacity-50",
                 focusRing,
@@ -83,14 +87,26 @@ export function TileGroup<V extends string>(props: GroupBase<V> & (Single<V> | M
                 checked={checked}
                 disabled={o.disabled}
                 onChange={() => toggle(o.value)}
+                onBlur={onBlur}
+                ref={i === 0 ? inputRef : undefined}
                 aria-invalid={error ? true : undefined}
                 className="sr-only"
               />
               <span className="mt-0.5">
                 <Indicator kind={kind} checked={checked} />
               </span>
-              {Icon && <Icon aria-hidden strokeWidth={ICON_STROKE} className="size-6 shrink-0 text-champagne" />}
-              <span className="min-w-0 text-help leading-snug font-medium">
+              {Icon && columns === 1 && (
+                <Icon aria-hidden strokeWidth={ICON_STROKE} className="size-6 shrink-0 text-champagne" />
+              )}
+              {/* In narrow two-column tiles the icon sits inline so wrapped lines get the full width. */}
+              <span className="min-w-0 text-help leading-snug font-medium hyphens-auto [overflow-wrap:anywhere]">
+                {Icon && columns === 2 && (
+                  <Icon
+                    aria-hidden
+                    strokeWidth={ICON_STROKE}
+                    className="mr-1.5 inline-block size-5 align-[-0.3em] text-champagne"
+                  />
+                )}
                 {o.label}
                 {o.description && <span className="mt-0.5 block font-normal text-muted">{o.description}</span>}
               </span>
@@ -108,7 +124,8 @@ export function TileGroup<V extends string>(props: GroupBase<V> & (Single<V> | M
  * Native radios; the selected pill is solid olive.
  */
 export function ChoicePills<V extends string>(props: GroupBase<V> & Single<V> & { columns?: 2 | 3 | 4 }) {
-  const { legend, showLegend, description, options, error, className, value, onChange, columns = 4 } = props;
+  const { legend, showLegend, description, options, error, className, value, onChange, columns = 4, inputRef, onBlur } =
+    props;
   const name = useId();
   const descId = description ? `${name}-desc` : undefined;
   const errorId = error ? `${name}-error` : undefined;
@@ -123,13 +140,13 @@ export function ChoicePills<V extends string>(props: GroupBase<V> & Single<V> & 
         </p>
       )}
       <div className={cx("grid gap-2", cols)}>
-        {options.map((o) => {
+        {options.map((o, i) => {
           const checked = value === o.value;
           return (
             <label
               key={o.value}
               className={cx(
-                "flex min-h-11 cursor-pointer items-center justify-center rounded-control border px-1.5 text-center text-help transition-colors",
+                "flex min-h-11 cursor-pointer items-center justify-center rounded-control border px-1 text-center text-help whitespace-nowrap transition-colors",
                 checked
                   ? "border-olive bg-olive font-semibold text-white"
                   : "border-border bg-surface text-charcoal hover:border-control",
@@ -144,6 +161,8 @@ export function ChoicePills<V extends string>(props: GroupBase<V> & Single<V> & 
                 checked={checked}
                 disabled={o.disabled}
                 onChange={() => onChange(o.value)}
+                onBlur={onBlur}
+                ref={i === 0 ? inputRef : undefined}
                 aria-invalid={error ? true : undefined}
                 className="sr-only"
               />

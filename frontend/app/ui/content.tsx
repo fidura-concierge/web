@@ -2,6 +2,7 @@ import { Check, ClipboardCheck } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cx } from "~/lib/cx";
+import { useRouteFocus } from "~/lib/focus";
 
 export type DetailRow = { label: string; value: ReactNode; icon?: ReactNode };
 
@@ -29,12 +30,15 @@ type StatusHeroProps = {
 /** Top of the post-submit page. */
 export function StatusHero({ title, subtitle, tone = "confirmed" }: StatusHeroProps) {
   const Icon = tone === "confirmed" ? Check : ClipboardCheck;
+  const headingRef = useRouteFocus<HTMLHeadingElement>();
   return (
     <div className="text-center">
       <span className="mx-auto grid size-16 place-items-center rounded-full bg-olive-subtle">
         <Icon aria-hidden className="size-8 text-olive" strokeWidth={2} />
       </span>
-      <h1 className="mt-4 text-h1 font-bold">{title}</h1>
+      <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-h1 font-bold outline-none">
+        {title}
+      </h1>
       {subtitle && <p className="mt-2 text-help text-muted">{subtitle}</p>}
     </div>
   );
@@ -47,9 +51,12 @@ export function PageContainer({ children, className }: { children: ReactNode; cl
 
 /** Page title + subtitle used at the top of questionnaire and checkout pages. */
 export function PageHeading({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
+  const headingRef = useRouteFocus<HTMLHeadingElement>();
   return (
     <div className="mb-5">
-      <h1 className="text-h1 font-bold">{title}</h1>
+      <h1 ref={headingRef} tabIndex={-1} className="text-h1 font-bold outline-none">
+        {title}
+      </h1>
       {subtitle && <p className="mt-1 text-help text-muted">{subtitle}</p>}
     </div>
   );

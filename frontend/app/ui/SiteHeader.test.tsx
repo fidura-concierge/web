@@ -10,7 +10,7 @@ function stubCatalog(extra: Record<string, unknown> = {}) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () =>
-      Response.json({ demo: true, timezone: "America/Los_Angeles", services: [], ...extra }),
+      Response.json({ demo: true, timezone: "America/Los_Angeles", serviceState: "CA", services: [], ...extra }),
     ),
   );
 }
