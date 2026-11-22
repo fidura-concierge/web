@@ -35,6 +35,11 @@ export interface components {
              * @example America/Los_Angeles
              */
             timezone: string;
+            /**
+             * @description Fidura's phone number in E.164 form. Omitted until one is configured; the UI hides call links without it.
+             * @example +18585550100
+             */
+            contactPhone?: string;
             services: components["schemas"]["ServiceInfo"][];
         };
         ServiceInfo: {

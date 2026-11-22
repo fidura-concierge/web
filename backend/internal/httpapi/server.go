@@ -54,9 +54,13 @@ func (s *Server) GetCatalog(_ context.Context, _ GetCatalogRequestObject) (GetCa
 		cfg, _ := s.catalog.Services.Get(slug)
 		services = append(services, ServiceInfo{Slug: ServiceSlug(slug), Bookable: cfg.Bookable})
 	}
-	return GetCatalog200JSONResponse{
+	resp := GetCatalog200JSONResponse{
 		Demo:     s.demo,
 		Timezone: s.catalog.Timezone,
 		Services: services,
-	}, nil
+	}
+	if phone := s.catalog.Contact.Phone; phone != "" {
+		resp.ContactPhone = &phone
+	}
+	return resp, nil
 }

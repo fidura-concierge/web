@@ -6,6 +6,10 @@
 
 timezone: America/Los_Angeles
 
+contact:
+  # E.164, e.g. "+18585550100". Not supplied yet; call links stay hidden while empty.
+  phone: ""
+
 serviceArea:
   # Demo: San Diego County ZIP codes.
   zipPrefixes: ["919", "920", "921"]

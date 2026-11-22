@@ -40,10 +40,17 @@ var Slugs = []Slug{Cleaning, HomeOrganization, HouseholdManagement, HomeCare, Ho
 // Catalog is the validated, in-memory catalog.
 type Catalog struct {
 	Timezone    string      `yaml:"timezone"`
+	Contact     Contact     `yaml:"contact"`
 	ServiceArea ServiceArea `yaml:"serviceArea"`
 	Services    Services    `yaml:"services"`
 
 	location *time.Location
+}
+
+// Contact holds Fidura's public contact details.
+type Contact struct {
+	// Phone in E.164 form, or empty when not configured.
+	Phone string `yaml:"phone"`
 }
 
 // ServiceArea lists the ZIP codes Fidura serves.
@@ -105,6 +112,7 @@ func (c *Catalog) ServesZIP(zip string) bool {
 var (
 	zipRE       = regexp.MustCompile(`^\d{5}$`)
 	zipPrefixRE = regexp.MustCompile(`^\d{1,5}$`)
+	e164RE      = regexp.MustCompile(`^\+[1-9]\d{6,14}$`)
 )
 
 // Load reads the catalog from path, or the embedded catalog when path is "".
@@ -143,6 +151,10 @@ func (c *Catalog) validate() error {
 		errs = append(errs, fmt.Errorf("timezone %q is not a valid IANA zone", c.Timezone))
 	}
 	c.location = loc
+
+	if c.Contact.Phone != "" && !e164RE.MatchString(c.Contact.Phone) {
+		errs = append(errs, fmt.Errorf("contact.phone %q must be E.164, e.g. +18585550100", c.Contact.Phone))
+	}
 
 	if len(c.ServiceArea.ZIPPrefixes) == 0 {
 		errs = append(errs, errors.New("serviceArea.zipPrefixes must not be empty"))

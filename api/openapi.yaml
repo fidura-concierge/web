@@ -53,6 +53,12 @@ components:
           type: string
           description: IANA time zone that appointments are scheduled in.
           example: America/Los_Angeles
+        contactPhone:
+          type: string
+          description: >-
+            Fidura's phone number in E.164 form. Omitted until one is
+            configured; the UI hides call links without it.
+          example: "+18585550100"
         services:
           type: array
           items:

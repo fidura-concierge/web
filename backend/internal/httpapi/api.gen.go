@@ -46,6 +46,11 @@ func (e ServiceSlug) Valid() bool {
 
 // Catalog defines model for Catalog.
 type Catalog struct {
+	// ContactPhone Fidura's phone number in E.164 form. Omitted until one is configured; the UI hides call links without it.
+	//
+	// Example: +18585550100
+	ContactPhone *string `json:"contactPhone,omitempty"`
+
 	// Demo True while prices and availability are demo data.
 	Demo     bool          `json:"demo"`
 	Services []ServiceInfo `json:"services"`

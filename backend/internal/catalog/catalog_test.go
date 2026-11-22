@@ -60,6 +60,10 @@ func TestParseRejects(t *testing.T) {
 			yaml:    "timezone: UTC\n",
 			wantErr: "zipPrefixes must not be empty",
 		},
+		"bad phone": {
+			yaml:    "timezone: UTC\ncontact: {phone: '858-555-0100'}\nserviceArea: {zipPrefixes: ['9']}\n",
+			wantErr: "must be E.164",
+		},
 		"bad prefix": {
 			yaml:    "timezone: UTC\nserviceArea: {zipPrefixes: ['92a']}\n",
 			wantErr: "is not 1-5 digits",
