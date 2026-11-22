@@ -10,7 +10,7 @@ COMPOSE_PROD := docker compose -f compose.prod.yaml
 
 .DEFAULT_GOAL := help
 .PHONY: help up down restart logs ps build sh-backend sh-frontend psql \
-        gen gen-go gen-ts prod-up prod-down clean
+        gen gen-go gen-ts test test-backend test-frontend prod-up prod-down clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) \
@@ -48,10 +48,19 @@ psql: ## psql into the dev database
 gen: gen-go gen-ts ## Regenerate Go + TypeScript API code
 
 gen-go:
-	$(COMPOSE) run --rm --no-deps backend go tool oapi-codegen -config oapi-codegen.yaml ../api/openapi.yaml
+	$(COMPOSE) run --rm --no-deps backend go generate ./...
 
 gen-ts:
 	$(COMPOSE) run --rm --no-deps frontend bun run gen:api
+
+# ---- checks ------------------------------------------------------------------
+test: test-backend test-frontend ## Run all checks (gofmt, vet, tests, typecheck)
+
+test-backend: ## gofmt + go vet + go test in the backend container
+	$(COMPOSE) run --rm backend sh -c 'f=$$(gofmt -l .); [ -z "$$f" ] || { echo "gofmt needed: $$f"; exit 1; }; go vet ./... && go test ./...'
+
+test-frontend: ## Typecheck (and unit tests) in the frontend container
+	$(COMPOSE) run --rm --no-deps frontend bun run check
 
 # ---- production-like stack ---------------------------------------------------
 prod-up: ## Build + run production images (http://localhost:8000)
