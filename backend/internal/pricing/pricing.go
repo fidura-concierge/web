@@ -48,6 +48,8 @@ type Quote struct {
 	DurationMinutes int
 	// StartingAt marks a "from" price that a review may raise.
 	StartingAt bool
+	// AssessmentRequired means there's no price until an assessment (amounts are 0).
+	AssessmentRequired bool
 }
 
 // roundTo5 rounds cents to the nearest $5.

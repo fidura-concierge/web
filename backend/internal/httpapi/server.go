@@ -71,6 +71,7 @@ func (s *Server) GetCatalog(_ context.Context, _ GetCatalogRequestObject) (GetCa
 		HouseholdManagement: hourlyCatalog(s.catalog.Services.HouseholdManagement),
 		Concierge:           hourlyCatalog(s.catalog.Services.Concierge),
 		HomeWatch:           homeWatchCatalog(s.catalog.Services.HomeWatch),
+		HomeCare:            homeCareCatalog(s.catalog.Services.HomeCare),
 	}
 	if phone := s.catalog.Contact.Phone; phone != "" {
 		resp.ContactPhone = &phone
@@ -94,4 +95,12 @@ func homeWatchCatalog(h catalog.HomeWatchConfig) HomeWatchCatalog {
 		}
 	}
 	return HomeWatchCatalog{Plans: plans}
+}
+
+func homeCareCatalog(h catalog.HomeCareConfig) HomeCareCatalog {
+	pkgs := make([]CarePackageInfo, len(h.Packages))
+	for i, p := range h.Packages {
+		pkgs[i] = CarePackageInfo{Id: CarePackage(p.ID), Name: p.Name, Summary: p.Summary, Placeholder: p.Placeholder}
+	}
+	return HomeCareCatalog{HourOptions: h.HourOptions, DaysPerWeekOptions: h.DaysPerWeekOptions, Packages: pkgs}
 }

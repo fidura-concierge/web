@@ -58,6 +58,114 @@ func (e BookingStatus) Valid() bool {
 	}
 }
 
+// Defines values for CareNeed.
+const (
+	CareNeedBathingDressing     CareNeed = "bathing-dressing"
+	CareNeedCompanionship       CareNeed = "companionship"
+	CareNeedErrandsAppointments CareNeed = "errands-appointments"
+	CareNeedMealsHydration      CareNeed = "meals-hydration"
+	CareNeedMedicationReminders CareNeed = "medication-reminders"
+	CareNeedMobilityTransfers   CareNeed = "mobility-transfers"
+)
+
+// Valid indicates whether the value is a known member of the CareNeed enum.
+func (e CareNeed) Valid() bool {
+	switch e {
+	case CareNeedBathingDressing:
+		return true
+	case CareNeedCompanionship:
+		return true
+	case CareNeedErrandsAppointments:
+		return true
+	case CareNeedMealsHydration:
+		return true
+	case CareNeedMedicationReminders:
+		return true
+	case CareNeedMobilityTransfers:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CarePackage.
+const (
+	CarePackagePackageA CarePackage = "package-a"
+	CarePackagePackageB CarePackage = "package-b"
+	CarePackagePackageC CarePackage = "package-c"
+	CarePackagePackageD CarePackage = "package-d"
+)
+
+// Valid indicates whether the value is a known member of the CarePackage enum.
+func (e CarePackage) Valid() bool {
+	switch e {
+	case CarePackagePackageA:
+		return true
+	case CarePackagePackageB:
+		return true
+	case CarePackagePackageC:
+		return true
+	case CarePackagePackageD:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CareRelationship.
+const (
+	CareRelationshipClient   CareRelationship = "client"
+	CareRelationshipMyself   CareRelationship = "myself"
+	CareRelationshipOther    CareRelationship = "other"
+	CareRelationshipParent   CareRelationship = "parent"
+	CareRelationshipRelative CareRelationship = "relative"
+	CareRelationshipSpouse   CareRelationship = "spouse"
+)
+
+// Valid indicates whether the value is a known member of the CareRelationship enum.
+func (e CareRelationship) Valid() bool {
+	switch e {
+	case CareRelationshipClient:
+		return true
+	case CareRelationshipMyself:
+		return true
+	case CareRelationshipOther:
+		return true
+	case CareRelationshipParent:
+		return true
+	case CareRelationshipRelative:
+		return true
+	case CareRelationshipSpouse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CareSchedule.
+const (
+	CareScheduleNotSure   CareSchedule = "not-sure"
+	CareScheduleOneTime   CareSchedule = "one-time"
+	CareScheduleOngoing   CareSchedule = "ongoing"
+	CareScheduleShortTerm CareSchedule = "short-term"
+)
+
+// Valid indicates whether the value is a known member of the CareSchedule enum.
+func (e CareSchedule) Valid() bool {
+	switch e {
+	case CareScheduleNotSure:
+		return true
+	case CareScheduleOneTime:
+		return true
+	case CareScheduleOngoing:
+		return true
+	case CareScheduleShortTerm:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CleaningAddOn.
 const (
 	CleaningAddOnInsideOven         CleaningAddOn = "inside-oven"
@@ -214,6 +322,21 @@ func (e ConciergeTask) Valid() bool {
 	case ConciergeTaskTravelPlanning:
 		return true
 	case ConciergeTaskVendorScheduling:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeCareAnswersService.
+const (
+	HomeCareAnswersServiceHomeCare HomeCareAnswersService = "home-care"
+)
+
+// Valid indicates whether the value is a known member of the HomeCareAnswersService enum.
+func (e HomeCareAnswersService) Valid() bool {
+	switch e {
+	case HomeCareAnswersServiceHomeCare:
 		return true
 	default:
 		return false
@@ -717,12 +840,15 @@ type Booking struct {
 	Address BookedAddress `json:"address"`
 
 	// Answers One service's questionnaire answers, discriminated by `service`.
-	Answers   ServiceAnswers     `json:"answers"`
-	Contact   Contact            `json:"contact"`
-	CreatedAt time.Time          `json:"createdAt"`
-	Id        openapi_types.UUID `json:"id"`
-	Notes     *string            `json:"notes,omitempty"`
-	Quote     Quote              `json:"quote"`
+	Answers ServiceAnswers `json:"answers"`
+
+	// CareRecipient Required for Home Care, not allowed otherwise.
+	CareRecipient *CareRecipient     `json:"careRecipient,omitempty"`
+	Contact       Contact            `json:"contact"`
+	CreatedAt     time.Time          `json:"createdAt"`
+	Id            openapi_types.UUID `json:"id"`
+	Notes         *string            `json:"notes,omitempty"`
+	Quote         Quote              `json:"quote"`
 
 	// Reference Example: FCG-001001
 	Reference string      `json:"reference"`
@@ -741,8 +867,11 @@ type BookingRequest struct {
 
 	// Answers One service's questionnaire answers, discriminated by `service`.
 	Answers ServiceAnswers `json:"answers"`
-	Consent Consent        `json:"consent"`
-	Contact Contact        `json:"contact"`
+
+	// CareRecipient Required for Home Care, not allowed otherwise.
+	CareRecipient *CareRecipient `json:"careRecipient,omitempty"`
+	Consent       Consent        `json:"consent"`
+	Contact       Contact        `json:"contact"`
 
 	// ExpectedAmountCents The amount shown to the customer. A different server price → 409 price_changed.
 	ExpectedAmountCents int64     `json:"expectedAmountCents"`
@@ -752,6 +881,35 @@ type BookingRequest struct {
 
 // BookingStatus confirmed — accepted and scheduled; request-received — needs review (e.g. a care assessment) before anything is confirmed.
 type BookingStatus string
+
+// CareNeed defines model for CareNeed.
+type CareNeed string
+
+// CarePackage defines model for CarePackage.
+type CarePackage string
+
+// CarePackageInfo defines model for CarePackageInfo.
+type CarePackageInfo struct {
+	Id   CarePackage `json:"id"`
+	Name string      `json:"name"`
+
+	// Placeholder True while the content is a development placeholder.
+	Placeholder bool   `json:"placeholder"`
+	Summary     string `json:"summary"`
+}
+
+// CareRecipient Required for Home Care, not allowed otherwise.
+type CareRecipient struct {
+	FirstName    string           `json:"firstName"`
+	LastName     string           `json:"lastName"`
+	Relationship CareRelationship `json:"relationship"`
+}
+
+// CareRelationship defines model for CareRelationship.
+type CareRelationship string
+
+// CareSchedule defines model for CareSchedule.
+type CareSchedule string
 
 // Catalog defines model for Catalog.
 type Catalog struct {
@@ -765,6 +923,7 @@ type Catalog struct {
 
 	// Demo True while prices and availability are demo data.
 	Demo                bool             `json:"demo"`
+	HomeCare            HomeCareCatalog  `json:"homeCare"`
 	HomeOrganization    HourlyCatalog    `json:"homeOrganization"`
 	HomeWatch           HomeWatchCatalog `json:"homeWatch"`
 	HouseholdManagement HourlyCatalog    `json:"householdManagement"`
@@ -872,6 +1031,39 @@ type FieldError struct {
 	// Field Dotted path of the offending field, e.g. `answers.hours`.
 	Field   string `json:"field"`
 	Message string `json:"message"`
+}
+
+// HomeCareAnswers defines model for HomeCareAnswers.
+type HomeCareAnswers struct {
+	CareSchedule CareSchedule `json:"careSchedule"`
+
+	// DaysPerWeek Short-Term and Ongoing Care only.
+	DaysPerWeek *int `json:"daysPerWeek,omitempty"`
+
+	// HoursPerVisit Required unless the schedule is Not Sure Yet.
+	HoursPerVisit *int `json:"hoursPerVisit,omitempty"`
+
+	// Needs Independent needs; they never select a package.
+	Needs           []CareNeed             `json:"needs"`
+	PackageInterest *CarePackage           `json:"packageInterest,omitempty"`
+	Service         HomeCareAnswersService `json:"service"`
+
+	// Zip Example: 92067
+	Zip Zip `json:"zip"`
+}
+
+// HomeCareAnswersService defines model for HomeCareAnswers.Service.
+type HomeCareAnswersService string
+
+// HomeCareCatalog defines model for HomeCareCatalog.
+type HomeCareCatalog struct {
+	DaysPerWeekOptions []int `json:"daysPerWeekOptions"`
+
+	// HourOptions Hours per visit.
+	HourOptions []int `json:"hourOptions"`
+
+	// Packages The four care packages. Placeholders until Fidura supplies approved content.
+	Packages []CarePackageInfo `json:"packages"`
 }
 
 // HomeOrganizationAnswers defines model for HomeOrganizationAnswers.
@@ -1025,8 +1217,11 @@ type PropertyType string
 // Quote defines model for Quote.
 type Quote struct {
 	// AmountCents Present when the request had a slot.
-	AmountCents   *int64 `json:"amountCents,omitempty"`
-	DueTodayCents int64  `json:"dueTodayCents"`
+	AmountCents *int64 `json:"amountCents,omitempty"`
+
+	// AssessmentRequired No price yet; Fidura proposes a plan and price after an assessment (amounts are 0).
+	AssessmentRequired *bool `json:"assessmentRequired,omitempty"`
+	DueTodayCents      int64 `json:"dueTodayCents"`
 
 	// DurationMinutes Estimated length of one visit.
 	DurationMinutes int `json:"durationMinutes"`
@@ -1281,6 +1476,40 @@ func (t *ServiceAnswers) MergeHomeWatchAnswers(v HomeWatchAnswers) error {
 	return err
 }
 
+// AsHomeCareAnswers returns the union data inside the ServiceAnswers as a HomeCareAnswers
+func (t ServiceAnswers) AsHomeCareAnswers() (HomeCareAnswers, error) {
+	var body HomeCareAnswers
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromHomeCareAnswers overwrites any union data inside the ServiceAnswers as the provided HomeCareAnswers
+func (t *ServiceAnswers) FromHomeCareAnswers(v HomeCareAnswers) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"service":"home-care"}`))
+	t.union = b
+	return err
+}
+
+// MergeHomeCareAnswers performs a merge with any union data inside the ServiceAnswers, using the provided HomeCareAnswers
+func (t *ServiceAnswers) MergeHomeCareAnswers(v HomeCareAnswers) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"service":"home-care"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t ServiceAnswers) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"service"`
@@ -1299,6 +1528,8 @@ func (t ServiceAnswers) ValueByDiscriminator() (any, error) {
 		return t.AsCleaningAnswers()
 	case "concierge":
 		return t.AsConciergeAnswers()
+	case "home-care":
+		return t.AsHomeCareAnswers()
 	case "home-organization":
 		return t.AsHomeOrganizationAnswers()
 	case "home-watch":

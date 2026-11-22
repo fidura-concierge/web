@@ -136,6 +136,21 @@ export interface components {
             householdManagement: components["schemas"]["HourlyCatalog"];
             concierge: components["schemas"]["HourlyCatalog"];
             homeWatch: components["schemas"]["HomeWatchCatalog"];
+            homeCare: components["schemas"]["HomeCareCatalog"];
+        };
+        HomeCareCatalog: {
+            /** @description Hours per visit. */
+            hourOptions: number[];
+            daysPerWeekOptions: number[];
+            /** @description The four care packages. Placeholders until Fidura supplies approved content. */
+            packages: components["schemas"]["CarePackageInfo"][];
+        };
+        CarePackageInfo: {
+            id: components["schemas"]["CarePackage"];
+            name: string;
+            summary: string;
+            /** @description True while the content is a development placeholder. */
+            placeholder: boolean;
         };
         HomeWatchCatalog: {
             /** @description Ongoing plans. Names are approved; prices are demo values; inclusions aren't published yet. */
@@ -171,7 +186,7 @@ export interface components {
             bookable: boolean;
         };
         /** @description One service's questionnaire answers, discriminated by `service`. */
-        ServiceAnswers: components["schemas"]["CleaningAnswers"] | components["schemas"]["HomeOrganizationAnswers"] | components["schemas"]["HouseholdManagementAnswers"] | components["schemas"]["ConciergeAnswers"] | components["schemas"]["HomeWatchAnswers"];
+        ServiceAnswers: components["schemas"]["CleaningAnswers"] | components["schemas"]["HomeOrganizationAnswers"] | components["schemas"]["HouseholdManagementAnswers"] | components["schemas"]["ConciergeAnswers"] | components["schemas"]["HomeWatchAnswers"] | components["schemas"]["HomeCareAnswers"];
         CleaningAnswers: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -285,6 +300,28 @@ export interface components {
         SquareFootageRange: "under-1500" | "1500-2500" | "2500-3000" | "3000-4000" | "4000-6000" | "over-6000";
         /** @enum {string} */
         HomeWatchRequest: "mail-packages" | "vendor-access" | "photo-documentation" | "plant-check" | "pool-spa-check" | "other-special-request";
+        HomeCareAnswers: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            service: "home-care";
+            /** @description Independent needs; they never select a package. */
+            needs: components["schemas"]["CareNeed"][];
+            careSchedule: components["schemas"]["CareSchedule"];
+            /** @description Short-Term and Ongoing Care only. */
+            daysPerWeek?: number;
+            /** @description Required unless the schedule is Not Sure Yet. */
+            hoursPerVisit?: number;
+            packageInterest?: components["schemas"]["CarePackage"];
+            zip: components["schemas"]["Zip"];
+        };
+        /** @enum {string} */
+        CareNeed: "companionship" | "meals-hydration" | "bathing-dressing" | "mobility-transfers" | "medication-reminders" | "errands-appointments";
+        /** @enum {string} */
+        CareSchedule: "one-time" | "short-term" | "ongoing" | "not-sure";
+        /** @enum {string} */
+        CarePackage: "package-a" | "package-b" | "package-c" | "package-d";
         /** @enum {string} */
         CleaningType: "standard" | "deep" | "move-in-out" | "post-construction";
         /** @enum {string} */
@@ -321,6 +358,8 @@ export interface components {
             durationMinutes: number;
             /** @description The amount is a starting price ("from $675/month"); the final price follows a review. */
             startingAt?: boolean;
+            /** @description No price yet; Fidura proposes a plan and price after an assessment (amounts are 0). */
+            assessmentRequired?: boolean;
         };
         /**
          * @description estimate — indicative range (questionnaire) or an amount that actual time may change; final — fixed price; preliminary — subject to an assessment.
@@ -365,6 +404,7 @@ export interface components {
             address: components["schemas"]["Address"];
             contact: components["schemas"]["Contact"];
             notes?: string;
+            careRecipient?: components["schemas"]["CareRecipient"];
             consent: components["schemas"]["Consent"];
         };
         /** @description Service address. The ZIP code is the one from the answers. */
@@ -388,6 +428,14 @@ export interface components {
              */
             phone: string;
         };
+        /** @description Required for Home Care, not allowed otherwise. */
+        CareRecipient: {
+            firstName: string;
+            lastName: string;
+            relationship: components["schemas"]["CareRelationship"];
+        };
+        /** @enum {string} */
+        CareRelationship: "parent" | "spouse" | "myself" | "relative" | "client" | "other";
         Consent: {
             /** @description Agreed to the Service Terms and Cancellation Policy. */
             terms: boolean;
@@ -412,6 +460,7 @@ export interface components {
             timezone: string;
             address: components["schemas"]["BookedAddress"];
             contact: components["schemas"]["Contact"];
+            careRecipient?: components["schemas"]["CareRecipient"];
             notes?: string;
             /** Format: date-time */
             createdAt: string;

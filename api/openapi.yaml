@@ -200,7 +200,7 @@ components:
 
     Catalog:
       type: object
-      required: [demo, timezone, serviceState, services, cleaning, homeOrganization, householdManagement, concierge, homeWatch]
+      required: [demo, timezone, serviceState, services, cleaning, homeOrganization, householdManagement, concierge, homeWatch, homeCare]
       properties:
         demo:
           type: boolean
@@ -233,6 +233,41 @@ components:
           $ref: "#/components/schemas/HourlyCatalog"
         homeWatch:
           $ref: "#/components/schemas/HomeWatchCatalog"
+        homeCare:
+          $ref: "#/components/schemas/HomeCareCatalog"
+
+    HomeCareCatalog:
+      type: object
+      required: [hourOptions, daysPerWeekOptions, packages]
+      properties:
+        hourOptions:
+          type: array
+          description: Hours per visit.
+          items:
+            type: integer
+        daysPerWeekOptions:
+          type: array
+          items:
+            type: integer
+        packages:
+          type: array
+          description: The four care packages. Placeholders until Fidura supplies approved content.
+          items:
+            $ref: "#/components/schemas/CarePackageInfo"
+
+    CarePackageInfo:
+      type: object
+      required: [id, name, summary, placeholder]
+      properties:
+        id:
+          $ref: "#/components/schemas/CarePackage"
+        name:
+          type: string
+        summary:
+          type: string
+        placeholder:
+          type: boolean
+          description: True while the content is a development placeholder.
 
     HomeWatchCatalog:
       type: object
@@ -305,6 +340,7 @@ components:
         - $ref: "#/components/schemas/HouseholdManagementAnswers"
         - $ref: "#/components/schemas/ConciergeAnswers"
         - $ref: "#/components/schemas/HomeWatchAnswers"
+        - $ref: "#/components/schemas/HomeCareAnswers"
       discriminator:
         propertyName: service
         mapping:
@@ -313,6 +349,7 @@ components:
           household-management: "#/components/schemas/HouseholdManagementAnswers"
           concierge: "#/components/schemas/ConciergeAnswers"
           home-watch: "#/components/schemas/HomeWatchAnswers"
+          home-care: "#/components/schemas/HomeCareAnswers"
 
     CleaningAnswers:
       type: object
@@ -550,6 +587,45 @@ components:
       type: string
       enum: [mail-packages, vendor-access, photo-documentation, plant-check, pool-spa-check, other-special-request]
 
+    HomeCareAnswers:
+      type: object
+      required: [service, needs, careSchedule, zip]
+      properties:
+        service:
+          type: string
+          enum: [home-care]
+        needs:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          description: Independent needs; they never select a package.
+          items:
+            $ref: "#/components/schemas/CareNeed"
+        careSchedule:
+          $ref: "#/components/schemas/CareSchedule"
+        daysPerWeek:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: Short-Term and Ongoing Care only.
+        hoursPerVisit:
+          type: integer
+          description: Required unless the schedule is Not Sure Yet.
+        packageInterest:
+          $ref: "#/components/schemas/CarePackage"
+        zip:
+          $ref: "#/components/schemas/Zip"
+
+    CareNeed:
+      type: string
+      enum: [companionship, meals-hydration, bathing-dressing, mobility-transfers, medication-reminders, errands-appointments]
+    CareSchedule:
+      type: string
+      enum: [one-time, short-term, ongoing, not-sure]
+    CarePackage:
+      type: string
+      enum: [package-a, package-b, package-c, package-d]
+
     CleaningType:
       type: string
       enum: [standard, deep, move-in-out, post-construction]
@@ -607,6 +683,9 @@ components:
         startingAt:
           type: boolean
           description: The amount is a starting price ("from $675/month"); the final price follows a review.
+        assessmentRequired:
+          type: boolean
+          description: No price yet; Fidura proposes a plan and price after an assessment (amounts are 0).
 
     QuoteKind:
       type: string
@@ -687,6 +766,8 @@ components:
         notes:
           type: string
           maxLength: 1000
+        careRecipient:
+          $ref: "#/components/schemas/CareRecipient"
         consent:
           $ref: "#/components/schemas/Consent"
 
@@ -724,6 +805,24 @@ components:
           type: string
           description: US phone number; stored as E.164.
           example: "(858) 555-0100"
+
+    CareRecipient:
+      type: object
+      description: Required for Home Care, not allowed otherwise.
+      required: [firstName, lastName, relationship]
+      properties:
+        firstName:
+          type: string
+          maxLength: 100
+        lastName:
+          type: string
+          maxLength: 100
+        relationship:
+          $ref: "#/components/schemas/CareRelationship"
+
+    CareRelationship:
+      type: string
+      enum: [parent, spouse, myself, relative, client, other]
 
     Consent:
       type: object
@@ -769,6 +868,8 @@ components:
           $ref: "#/components/schemas/BookedAddress"
         contact:
           $ref: "#/components/schemas/Contact"
+        careRecipient:
+          $ref: "#/components/schemas/CareRecipient"
         notes:
           type: string
         createdAt:

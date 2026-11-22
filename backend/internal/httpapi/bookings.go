@@ -56,6 +56,10 @@ func (s *Server) CreateBooking(ctx context.Context, req CreateBookingRequestObje
 	if err != nil {
 		return nil, err
 	}
+	careRecipient, err := checkCareRecipient(p.slug, body.CareRecipient)
+	if err != nil {
+		return nil, err
+	}
 	slot, err := s.planner.Find(ctx, p.slug, body.SlotStart)
 	if err != nil {
 		return nil, slotProblem("slotStart", err)
@@ -90,6 +94,7 @@ func (s *Server) CreateBooking(ctx context.Context, req CreateBookingRequestObje
 		Timezone:         s.catalog.Timezone,
 		Address:          mustJSON(details.Address),
 		Contact:          mustJSON(details.Contact),
+		CareRecipient:    careRecipient,
 		Notes:            details.Notes,
 		IdempotencyKey:   key,
 		RequestHash:      hash,
@@ -186,6 +191,13 @@ func bookingToAPI(b store.Booking, loc *time.Location) (Booking, error) {
 		notes := b.Notes
 		out.Notes = &notes
 	}
+	if len(b.CareRecipient) > 0 {
+		var cr CareRecipient
+		if err := json.Unmarshal(b.CareRecipient, &cr); err != nil {
+			return Booking{}, err
+		}
+		out.CareRecipient = &cr
+	}
 	for _, f := range []struct {
 		raw []byte
 		dst any
@@ -200,6 +212,25 @@ func bookingToAPI(b store.Booking, loc *time.Location) (Booking, error) {
 		}
 	}
 	return out, nil
+}
+
+// checkCareRecipient requires a care recipient for Home Care and rejects one
+// elsewhere; it returns the stored JSON (nil when absent).
+func checkCareRecipient(slug catalog.Slug, in *CareRecipient) (json.RawMessage, error) {
+	if slug != catalog.HomeCare {
+		if in != nil {
+			return nil, Invalid([]FieldError{{Field: "careRecipient", Message: "Care recipient details are only for Home Care."}})
+		}
+		return nil, nil
+	}
+	if in == nil {
+		in = &CareRecipient{}
+	}
+	cr := services.CareRecipient{FirstName: in.FirstName, LastName: in.LastName, Relationship: string(in.Relationship)}
+	if errs := cr.Validate(); len(errs) > 0 {
+		return nil, validationProblem("careRecipient.", &services.ValidationError{Fields: errs})
+	}
+	return mustJSON(cr), nil
 }
 
 func mustJSON(v any) json.RawMessage {

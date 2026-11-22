@@ -87,6 +87,16 @@ func (s *Server) priceAnswers(a ServiceAnswers) (priced, error) {
 		}
 		review = review || h.HasSpecialRequest()
 		price = func() pricing.Quote { return pricing.HomeWatch(h, cfg) }
+	case catalog.HomeCare:
+		ca, err := a.AsHomeCareAnswers()
+		if err != nil {
+			return priced{}, BadRequest("answers: " + err.Error())
+		}
+		h := homeCareFromAPI(ca)
+		cfg := svcs.HomeCare
+		slug, zip, review = catalog.HomeCare, h.ZIP, true // always reviewed: assessment + caregiver match
+		vErr = h.Validate(services.HomeCareRules{AllowsHours: cfg.AllowsHours, AllowsDays: cfg.AllowsDays, HasPackage: cfg.HasPackage})
+		price = func() pricing.Quote { return pricing.HomeCare(h, cfg) }
 	default:
 		return priced{}, Invalid([]FieldError{{Field: "answers.service", Message: "This service can't be priced online yet."}})
 	}
@@ -130,6 +140,9 @@ func quoteToAPI(q pricing.Quote, withSlot bool) Quote {
 	}
 	if q.StartingAt {
 		out.StartingAt = &q.StartingAt
+	}
+	if q.AssessmentRequired {
+		out.AssessmentRequired = &q.AssessmentRequired
 	}
 	if withSlot {
 		amount := q.AmountCents
@@ -210,6 +223,24 @@ func homeWatchFromAPI(a HomeWatchAnswers) services.HomeWatch {
 	}
 	if a.OngoingPlan != nil {
 		h.OngoingPlan = string(*a.OngoingPlan)
+	}
+	return h
+}
+
+func homeCareFromAPI(a HomeCareAnswers) services.HomeCare {
+	h := services.HomeCare{
+		Needs:    strs(a.Needs),
+		Schedule: string(a.CareSchedule),
+		ZIP:      a.Zip,
+	}
+	if a.DaysPerWeek != nil {
+		h.DaysPerWeek = *a.DaysPerWeek
+	}
+	if a.HoursPerVisit != nil {
+		h.HoursPerVisit = *a.HoursPerVisit
+	}
+	if a.PackageInterest != nil {
+		h.PackageInterest = string(*a.PackageInterest)
 	}
 	return h
 }

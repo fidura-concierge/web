@@ -95,7 +95,7 @@ type Services struct {
 	Cleaning            CleaningConfig  `yaml:"cleaning"`
 	HomeOrganization    HourlyConfig    `yaml:"home-organization"`
 	HouseholdManagement HourlyConfig    `yaml:"household-management"`
-	HomeCare            Service         `yaml:"home-care"`
+	HomeCare            HomeCareConfig  `yaml:"home-care"`
 	HomeWatch           HomeWatchConfig `yaml:"home-watch"`
 	Concierge           HourlyConfig    `yaml:"concierge"`
 }
@@ -125,7 +125,7 @@ func (s *Services) Get(slug Slug) (Service, bool) {
 	case HouseholdManagement:
 		return s.HouseholdManagement.Service, true
 	case HomeCare:
-		return s.HomeCare, true
+		return s.HomeCare.Service, true
 	case HomeWatch:
 		return s.HomeWatch.Service, true
 	case Concierge:
@@ -223,6 +223,7 @@ func (c *Catalog) validate() error {
 	errs = append(errs, c.Services.HouseholdManagement.validate("services.household-management")...)
 	errs = append(errs, c.Services.Concierge.validate("services.concierge")...)
 	errs = append(errs, c.Services.HomeWatch.validate()...)
+	errs = append(errs, c.Services.HomeCare.validate()...)
 
 	return errors.Join(errs...)
 }

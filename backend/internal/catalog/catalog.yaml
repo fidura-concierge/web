@@ -74,6 +74,19 @@ services:
     bookable: true
     capacityPerSlot: 2
     estimateRange: { low: 0.91, high: 1.08 }
+    # Preliminary per-visit price = hourlyRate × hours per visit. Needs, the
+    # assessment and caregiver availability can change the proposal (D08).
+    hourlyRate: 44
+    hourOptions: [2, 3, 4, 5, 6, 7, 8]
+    daysPerWeekOptions: [1, 2, 3, 4, 5, 6, 7]
+    assessmentMinutes: 60
+    # Four optional packages. Names and details must come from Fidura (D07);
+    # these are clearly marked development placeholders.
+    packages:
+      - { id: package-a, name: Care Package A, summary: "Placeholder — package details to be supplied by Fidura.", placeholder: true }
+      - { id: package-b, name: Care Package B, summary: "Placeholder — package details to be supplied by Fidura.", placeholder: true }
+      - { id: package-c, name: Care Package C, summary: "Placeholder — package details to be supplied by Fidura.", placeholder: true }
+      - { id: package-d, name: Care Package D, summary: "Placeholder — package details to be supplied by Fidura.", placeholder: true }
   home-watch:
     bookable: true
     capacityPerSlot: 3
