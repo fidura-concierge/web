@@ -50,13 +50,14 @@ export function Confirmation({
   const confirmed = booking.status === "confirmed";
   const tz = booking.timezone;
   const amount = booking.quote.amountCents ?? 0;
+  const assessment = booking.quote.assessmentRequired === true;
   // biome-ignore lint: answers come back as the same union the module validated.
   const answers = booking.answers as any;
   const phone = catalog?.contactPhone;
 
   const details = [
     { label: "Service", value: serviceMeta[booking.service].name },
-    ...module.detailRows(answers),
+    ...module.detailRows(answers, booking),
     { label: "Visit Length", value: module.visitLength?.(answers) ?? formatDuration(booking.quote.durationMinutes) },
     { label: "Service Address", value: addressLine(booking) },
     { label: confirmed ? "Next Appointment" : "Requested Date", value: formatDateLong(booking.slot.start, tz) },
@@ -71,7 +72,10 @@ export function Confirmation({
     <PageContainer className="space-y-4">
       <StatusHero
         tone={confirmed ? "confirmed" : "received"}
-        title={confirmed ? "Your Booking Is Confirmed!" : "Your Request Has Been Received"}
+        title={
+          module.confirmationTitle?.(booking) ??
+          (confirmed ? "Your Booking Is Confirmed!" : "Your Request Has Been Received")
+        }
         subtitle={
           module.confirmationSubtitle ??
           (confirmed
@@ -113,14 +117,24 @@ export function Confirmation({
       <FormCard title="Price Summary">
         <div className="flex items-baseline justify-between gap-4 text-help">
           <span>{module.priceSummaryLabel(answers)}</span>
-          <span className="font-semibold">{formatCents(amount)}</span>
+          <span className="font-semibold">{assessment ? "After assessment" : formatCents(amount)}</span>
         </div>
-        <div className="flex items-baseline justify-between rounded-control bg-olive-subtle px-3 py-2.5">
-          <span className="font-serif text-h3">
-            {booking.quote.period === "per-month" ? "Monthly" : booking.quote.kind === "final" ? "Total" : "Estimated total"}
-          </span>
-          <span className="font-serif text-h3 font-bold text-olive">{formatCents(amount)}</span>
-        </div>
+        {assessment ? (
+          <p className="text-help text-muted">We'll recommend a care plan and price after your initial assessment.</p>
+        ) : (
+          <div className="flex items-baseline justify-between rounded-control bg-olive-subtle px-3 py-2.5">
+            <span className="font-serif text-h3">
+              {booking.quote.period === "per-month"
+                ? "Monthly"
+                : booking.quote.kind === "final"
+                  ? "Total"
+                  : booking.quote.kind === "preliminary"
+                    ? "Preliminary total"
+                    : "Estimated total"}
+            </span>
+            <span className="font-serif text-h3 font-bold text-olive">{formatCents(amount)}</span>
+          </div>
+        )}
       </FormCard>
 
       <FormCard title="What Happens Next?">

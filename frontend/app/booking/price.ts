@@ -6,6 +6,7 @@ import type { PriceDisplay } from "~/ui/pricing";
 
 /** A range, or a single amount when it can't vary (monthly plans), with "/ month" for plans. */
 function rangeText(q: Quote): string {
+  if (q.assessmentRequired) return "After assessment";
   const r = q.range!;
   let text = r.lowCents === r.highCents ? formatCentsShort(r.lowCents) : formatRange(r.lowCents, r.highCents);
   if (q.startingAt) text = `From ${text}`;
@@ -48,6 +49,14 @@ export function estimateDisplay(
   if (quote.error && !quote.isFetching) return problemDisplay(quote.error, label, () => void quote.refetch());
   const q = quote.data;
   if (!q?.range) return { status: "loading", label };
+  if (q.assessmentRequired) {
+    return {
+      status: "ready",
+      label: "Price",
+      amount: rangeText(q),
+      caption: "We'll recommend a care plan and price after an initial assessment.",
+    };
+  }
   return {
     status: "ready",
     label: q.range.lowCents === q.range.highCents ? "Plan price" : label,
@@ -77,6 +86,9 @@ export function checkoutDisplay(
   if (slotQuote.error && !slotQuote.isFetching) return problemDisplay(slotQuote.error, label, () => void slotQuote.refetch());
   const q = slotQuote.data;
   if (q?.amountCents === undefined || slotQuote.isPlaceholderData) return { status: "loading", label };
+  if (q.assessmentRequired) {
+    return { status: "ready", label, amount: "After assessment", caption: "We'll recommend a care plan and price after an initial assessment." };
+  }
   return {
     status: "ready",
     label,
@@ -84,6 +96,8 @@ export function checkoutDisplay(
     caption:
       q.period === "per-month"
         ? "Billed monthly in advance, starting with your first visit."
-        : "Updates automatically if your appointment changes.",
+        : q.kind === "preliminary"
+          ? "Preliminary estimate — subject to care assessment."
+          : "Updates automatically if your appointment changes.",
   };
 }

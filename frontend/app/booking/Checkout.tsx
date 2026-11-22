@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Lock } from "lucide-react";
 import { type ChangeEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 import { z } from "zod";
 
@@ -83,17 +83,13 @@ export function Checkout({ module, answers, catalog }: Props) {
   const [priceChanged, setPriceChanged] = useState<number | null>(null);
   const attempt = useRef<{ body: string; key: string } | null>(null);
 
-  const {
-    register,
-    handleSubmit,
-    control,
-    setValue,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm<CheckoutValues>({
-    resolver: zodResolver(checkoutSchema),
+  const ext = module.checkout;
+  const schema = useMemo(() => (ext ? checkoutSchema.extend(ext.shape) : checkoutSchema), [ext]);
+  const methods = useForm<CheckoutValues>({
+    resolver: zodResolver(schema) as never,
     mode: "onTouched",
     defaultValues: {
+      ...(ext?.defaults as Partial<CheckoutValues>),
       date: draft.slotStart?.slice(0, 10) ?? "",
       slotStart: draft.slotStart ?? "",
       street: "",
@@ -106,6 +102,14 @@ export function Checkout({ module, answers, catalog }: Props) {
       paymentAuthorization: false,
     },
   });
+  const {
+    register,
+    handleSubmit,
+    control,
+    setValue,
+    setError,
+    formState: { errors, isSubmitting },
+  } = methods;
   const [date, slotStart] = useWatch({ control, name: ["date", "slotStart"] });
 
   const availability = useAvailability(slug, zip);
@@ -143,6 +147,7 @@ export function Checkout({ module, answers, catalog }: Props) {
       address: { street: v.street, ...(v.unit ? { unit: v.unit } : {}), city: v.city, state: catalog.serviceState },
       contact: { fullName: v.fullName, email: v.email, phone: v.phone },
       consent: { terms: v.terms, paymentAuthorization: v.paymentAuthorization },
+      ...ext?.toRequest(v as Record<string, unknown>),
     };
     try {
       // Same details → same key, so a retry after a dropped connection can't double-book.
@@ -175,7 +180,7 @@ export function Checkout({ module, answers, catalog }: Props) {
     let mapped = false;
     let answersInvalid = false;
     for (const f of p.fieldErrors ?? []) {
-      const field = fieldMap[f.field];
+      const field = (fieldMap[f.field] ?? ext?.fieldMap[f.field]) as keyof CheckoutValues | undefined;
       if (field) {
         setError(field, { message: f.message }, { shouldFocus: !mapped });
         mapped = true;
@@ -197,14 +202,14 @@ export function Checkout({ module, answers, catalog }: Props) {
     }
   }
 
-  const step = { appointment: 1, address: 2, contact: 3, payment: 4 };
+  const step = { appointment: 1, address: 2, contact: 3, extras: 4, payment: 4 + (ext?.steps ?? 0) };
   const outcome = typeof module.outcome === "function" ? module.outcome(answers) : module.outcome;
   const submitLabel = outcome === "request" ? "Submit Request" : "Confirm Booking";
-  const Extras = module.CheckoutExtras;
 
   return (
     <PageContainer>
       <h1 className="sr-only">Complete your booking: {serviceMeta[slug].name}</h1>
+      <FormProvider {...methods}>
       <form noValidate onSubmit={onSubmit} className="space-y-4">
         <FormCard step={step.appointment} title="Preferred Appointment" description="Choose an available date and time.">
           {availability.isPending ? (
@@ -301,7 +306,7 @@ export function Checkout({ module, answers, catalog }: Props) {
           />
         </FormCard>
 
-        {Extras && <Extras />}
+        {ext && <ext.Section firstStep={step.extras} />}
 
         <FormCard step={step.payment} title="Secure Payment">
           <div className="flex gap-3 rounded-control border border-champagne/40 bg-champagne-subtle p-3">
@@ -341,6 +346,7 @@ export function Checkout({ module, answers, catalog }: Props) {
           </Button>
         </FormCard>
       </form>
+      </FormProvider>
     </PageContainer>
   );
 }

@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useId } from "react";
+import { Fragment, type ReactNode, type Ref, useId } from "react";
 
 import { cx, ids } from "~/lib/cx";
 
@@ -167,7 +167,7 @@ export function ChoicePills<V extends string>(props: GroupBase<V> & Single<V> & 
             <label
               key={o.value}
               className={cx(
-                "flex min-h-11 cursor-pointer items-center justify-center rounded-control border px-1 text-center text-help whitespace-nowrap transition-colors",
+                "flex min-h-11 cursor-pointer items-center justify-center rounded-control border px-1 py-1 text-center text-help leading-tight transition-colors",
                 lastRowSpan(i, options.length, columns),
                 checked
                   ? "border-olive bg-olive font-semibold text-white"
@@ -188,7 +188,7 @@ export function ChoicePills<V extends string>(props: GroupBase<V> & Single<V> & 
                 aria-invalid={error ? true : undefined}
                 className="sr-only"
               />
-              {o.label}
+              <PillLabel text={o.label} />
             </label>
           );
         })}
@@ -208,4 +208,15 @@ function lastRowSpan(index: number, count: number, columns: number): string | un
   const rest = count % columns;
   if (rest === 0 || index < count - rest || columns % rest !== 0) return undefined;
   return spanClass[columns / rest];
+}
+
+/** Wraps at spaces ("Ongoing / Care") but never inside a hyphenated word ("One-Time"). */
+function PillLabel({ text }: { text: string }) {
+  return text.split(" ").map((word, i) => (
+    // biome-ignore lint: words of a fixed label; index keys are stable.
+    <Fragment key={i}>
+      {i > 0 && " "}
+      {word.includes("-") ? <span className="whitespace-nowrap">{word}</span> : word}
+    </Fragment>
+  ));
 }
